@@ -1,7 +1,7 @@
 import path from "node:path";
 import { loadConfig } from "./src/config.ts";
 import { runVideoEngine } from "./src/pipeline/orchestrator.ts";
-import { renderHtmlToSilentVideo } from "./src/render/frameCapture.ts";
+import { renderHtmlToVideo } from "./src/render/frameCapture.ts";
 import { startStudioServer } from "./src/studio/server.ts";
 import { resolveDimensions } from "./src/types/brief.ts";
 import { parseCliArgs, printCliHelp } from "./src/utils/cliArgs.ts";
@@ -33,7 +33,7 @@ async function main(): Promise<void> {
     const format = parsed.options.format ?? "mp4";
     const outVideo = path.join(path.dirname(absHtml), `rendered.${format}`);
 
-    const probe = await renderHtmlToSilentVideo({
+    const probe = await renderHtmlToVideo({
       htmlPath: absHtml,
       outputPath: outVideo,
       width,
@@ -60,6 +60,9 @@ async function main(): Promise<void> {
   console.log("\n=== Artifacts ===");
   console.log("Brief:       ", result.artifacts.briefPath);
   console.log("StoryScript: ", result.artifacts.scriptPath);
+  if (result.artifacts.audioPath) {
+    console.log("Narration:   ", result.artifacts.audioPath, `(${result.audioTimeline?.provider}:${result.audioTimeline?.voice})`);
+  }
   console.log("Storyboard:  ", result.artifacts.storyboardPath);
   console.log("HTML Scene:  ", result.artifacts.htmlPath);
   console.log("Audit/Review:", result.artifacts.reviewPath, `(healPasses=${result.healAttempts ?? 0})`);

@@ -1,0 +1,135 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { MsEdgeTTS, OUTPUT_FORMAT, ProsodyOptions } from "msedge-tts";
+import type { EngineConfig } from "../config.ts";
+import type { StoryBeat } from "../types/story.ts";
+import type { VoiceProviderName } from "../types/voice.ts";
+import { ensureDir } from "../utils/files.ts";
+import {
+  formatEdgePitch,
+  formatEdgeRate,
+  formatOrpheusText,
+  pickDefaultVoice,
+  resolveBeatModulation,
+  toKokoroSpeed,
+} from "./prosodyMapper.ts";
+
+export interface SynthBeatResult {
+  filePath: string;
+  providerUsed: "edge" | "kokoro" | "orpheus";
+  voiceUsed: string;
+}
+
+let cachedKokoro: Awaited<ReturnType<typeof loadKokoro>> | null = null;
+
+async function loadKokoro() {
+  const { KokoroTTS } = await import("kokoro-js");
+  return KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+    dtype: "q8",
+    device: "cpu",
+  });
+}
+
+export async function synthesizeBeatClip(
+  config: EngineConfig,
+  beat: StoryBeat,
+  clipDir: string,
+  providerPref: VoiceProviderName,
+  explicitVoice?: string
+): Promise<SynthBeatResult> {
+  await ensureDir(clipDir);
+  const text = (beat.spokenNarration || beat.visualNarration || beat.headline).trim();
+  const mod = resolveBeatModulation(beat);
+
+  const chain: Array<"orpheus" | "edge" | "kokoro"> =
+    providerPref === "auto"
+      ? [
+          ...(config.groqOrpheusEnabled ? (["orpheus"] as const) : []),
+          "edge",
+          "kokoro",
+        ]
+      : providerPref === "none"
+        ? []
+        : [providerPref];
+
+  let lastErr: unknown;
+  for (const provider of chain) {
+    try {
+      const voice = pickDefaultVoice(provider, explicitVoice ?? config.voiceName);
+      if (provider === "orpheus") {
+        const out = path.join(clipDir, `${beat.id}.wav`);
+        await synthOrpheus(config, formatOrpheusText(text, mod), voice, out);
+        return { filePath: out, providerUsed: "orpheus", voiceUsed: voice };
+      }
+      if (provider === "edge") {
+        const out = path.join(clipDir, `${beat.id}.mp3`);
+        await synthEdge(text, voice, formatEdgeRate(mod.ratePct), formatEdgePitch(mod.pitchHz), out);
+        return { filePath: out, providerUsed: "edge", voiceUsed: voice };
+      }
+      const out = path.join(clipDir, `${beat.id}.wav`);
+      await synthKokoro(text, voice, toKokoroSpeed(mod.ratePct), out);
+      return { filePath: out, providerUsed: "kokoro", voiceUsed: voice };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("All TTS providers failed.");
+}
+
+async function synthEdge(
+  text: string,
+  voice: string,
+  rate: string,
+  pitch: string,
+  outPath: string
+): Promise<void> {
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+  const opts = new ProsodyOptions();
+  opts.rate = rate;
+  opts.pitch = pitch;
+  const { audioStream } = tts.toStream(text, opts);
+  const chunks: Buffer[] = [];
+  for await (const c of audioStream) chunks.push(Buffer.from(c));
+  await fs.writeFile(outPath, Buffer.concat(chunks));
+}
+
+async function synthKokoro(
+  text: string,
+  voice: string,
+  speed: number,
+  outPath: string
+): Promise<void> {
+  if (!cachedKokoro) cachedKokoro = await loadKokoro();
+  const audio = await cachedKokoro.generate(text, {
+    voice: voice as Parameters<typeof cachedKokoro.generate>[1] extends { voice?: infer V } ? V : never,
+    speed,
+  });
+  await audio.save(outPath);
+}
+
+async function synthOrpheus(
+  config: EngineConfig,
+  input: string,
+  voice: string,
+  outPath: string
+): Promise<void> {
+  const res = await fetch(`${config.groqBaseUrl}/audio/speech`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.groqApiKey}`,
+    },
+    body: JSON.stringify({
+      model: "canopylabs/orpheus-v1-english",
+      input,
+      voice,
+      response_format: "wav",
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Orpheus ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  await fs.writeFile(outPath, buf);
+}

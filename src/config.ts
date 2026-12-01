@@ -1,10 +1,14 @@
 import path from "node:path";
+import type { VoiceProviderName } from "./types/voice.ts";
 
 export interface EngineConfig {
   groqApiKey: string;
   groqBaseUrl: string;
   groqModel: string;
   groqFallbackModels: string[];
+  groqOrpheusEnabled: boolean;
+  voiceProvider: VoiceProviderName;
+  voiceName?: string;
   chromePath: string;
   ffmpegPath: string;
   ffprobePath: string;
@@ -32,6 +36,9 @@ export function loadConfig(): EngineConfig {
     ).replace(/\/+$/, ""),
     groqModel: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b",
     groqFallbackModels,
+    groqOrpheusEnabled: process.env.GROQ_ORPHEUS_ENABLED === "true",
+    voiceProvider: (process.env.VOICE_PROVIDER as VoiceProviderName) ?? "auto",
+    voiceName: process.env.VOICE_NAME?.trim() || undefined,
     chromePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
     ffmpegPath: process.env.FFMPEG_PATH ?? "ffmpeg",
     ffprobePath: process.env.FFPROBE_PATH ?? "ffprobe",

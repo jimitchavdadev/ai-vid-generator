@@ -1,10 +1,12 @@
 import type { BriefAnalysis, VideoFormat } from "./brief.ts";
 import type { StoryScript } from "./story.ts";
 import type { StoryboardPlan } from "./storyboard.ts";
+import type { AudioTimeline } from "./voice.ts";
 
 export type PipelineStage =
   | "understand"
   | "script"
+  | "voice"
   | "plan"
   | "build-html"
   | "compile-css"
@@ -23,6 +25,7 @@ export type ProgressCallback = (event: ProgressEvent) => void;
 export interface RenderVideoParams {
   htmlPath: string;
   outputPath: string;
+  audioPath?: string;
   width: number;
   height: number;
   fps: number;
@@ -39,6 +42,7 @@ export interface VideoProbeInfo {
   height: number;
   durationSec: number;
   hasAudioStream: boolean;
+  audioDurationSec?: number;
   codecName: string;
   sizeBytes: number;
 }
@@ -47,6 +51,7 @@ export interface PipelineArtifacts {
   outputDir: string;
   briefPath: string;
   scriptPath: string;
+  audioPath?: string;
   storyboardPath: string;
   htmlPath: string;
   reviewPath: string;
@@ -57,6 +62,7 @@ export interface PipelineArtifacts {
 export interface PipelineResult {
   brief: BriefAnalysis;
   storyScript: StoryScript;
+  audioTimeline?: AudioTimeline;
   storyboard: StoryboardPlan;
   artifacts: PipelineArtifacts;
   probe?: VideoProbeInfo;

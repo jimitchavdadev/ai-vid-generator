@@ -45,7 +45,11 @@ export function renderStudioUiHtml(): string {
           <div><label>FPS</label><input id="fps" type="number" min="15" max="60" value="30" /></div>
           <div><label>Format</label><select id="format"><option value="mp4">MP4 (H.264)</option><option value="webm">WebM (VP9)</option></select></div>
         </div>
-        <button id="go">Generate Silent Motion Video</button>
+        <div class="row">
+          <div><label>Voice Provider</label><select id="voiceProvider"><option value="auto">Auto (Edge / Kokoro)</option><option value="edge">Edge Neural</option><option value="kokoro">Kokoro Local</option><option value="orpheus">Groq Orpheus</option><option value="none">Silent (No Audio)</option></select></div>
+          <div><label>Voice (optional)</label><input id="voice" placeholder="en-US-AndrewNeural / af_heart" /></div>
+        </div>
+        <button id="go">Generate Motion Video</button>
       </div>
       <div class="card">
         <div id="logs" class="logs">Ready.</div>
@@ -55,7 +59,7 @@ export function renderStudioUiHtml(): string {
           <button class="tab" data-view="script">Story &amp; Script</button>
           <button class="tab" data-view="plan">Storyboard JSON</button>
         </div>
-        <div id="panel-video"><video id="vid" controls loop muted playsinline></video></div>
+        <div id="panel-video"><video id="vid" controls loop playsinline></video></div>
         <div id="panel-html" style="display:none"><iframe id="frame"></iframe></div>
         <div id="panel-script" style="display:none"><pre id="scriptJson"></pre></div>
         <div id="panel-plan" style="display:none"><pre id="planJson"></pre></div>
@@ -88,6 +92,8 @@ export function renderStudioUiHtml(): string {
             durationSec: Number($("duration").value),
             fps: Number($("fps").value),
             format: $("format").value,
+            voiceProvider: $("voiceProvider").value,
+            voice: $("voice").value.trim() || undefined,
           }
         })
       });

@@ -13,7 +13,9 @@
     "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/oxide": "^4.3.5",
     "gsap": "^3.15.1",
+    "kokoro-js": "^1.2.1",
     "lucide": "^1.85.0",
+    "msedge-tts": "^2.1.1",
     "playwright-core": "^1.65.1",
     "tailwindcss": "^4.3.5"
   },

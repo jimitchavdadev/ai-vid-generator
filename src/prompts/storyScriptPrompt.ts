@@ -10,24 +10,24 @@ export function buildStoryScriptMessages(
   return [
     {
       role: "system",
-      content: `You are an Elite Video Story Architect & Anti-Slop Copywriter for silent motion-graphics films (${totalDurationSec}s, video-only, NO audio).
+      content: `You are an Elite Video Story Architect & Voice Scriptwriter for narrated motion-graphics films (~${totalDurationSec}s).
 
 ${STORY_AND_COPY_SKILL_RULES}
 
 TASK:
-1. Sketch 3 genuinely different story angles (\`candidateConcepts\`: e.g. "Moment in a user's day", "Worked request/data trace", "Before vs After transformation").
-2. Pick the strongest angle (\`selectedConceptName\`) with ONE concrete \`workedExample\` that travels from Beat 1 to the final beat.
-3. Write 3 or 4 causal \`beats\` covering ${totalDurationSec}s total:
-   - Beat 1 (\`hook\`): Ground in a real human/developer/customer moment & problem.
-   - Beat 2 (\`conflict\` or \`mechanism\`): Show *why* the old way fails or *how* the mechanism changes it.
-   - Beat 3 (\`climax\`): Live proof/worked example in action with real numbers.
-   - Beat 4 (\`resolution\`, optional if 3 beats): Concrete measurable outcome + clear next step.
-   - NEVER repeat the same \`visualArchetype\` in two beats of the same video! Pick from: \`"comparison-split"\`, \`"network-topology"\`, \`"line-chart"\`, \`"bar-chart"\`, \`"code-terminal"\`, \`"radial-finale"\`.
+1. Sketch 3 genuinely different story angles (\`candidateConcepts\`).
+2. Pick the strongest angle (\`selectedConceptName\`) with ONE concrete \`workedExample\`.
+3. Write 3 or 4 causal \`beats\` with BOTH on-screen copy AND expressive spoken voiceover:
+   - \`visualNarration\`: crisp 8–14 word on-screen story caption.
+   - \`spokenNarration\`: natural 10–18 word human voiceover line for that beat (use commas/em-dashes for natural pauses; write units cleanly like "three hundred twenty milliseconds" or "eighteen milliseconds").
+   - \`vocalMood\`: \`"hook-curious" | "urgent-conflict" | "confident-reveal" | "energetic-proof" | "warm-resolution"\`
+   - \`modulation\`: \`{ "ratePct": -5..10, "pitchHz": -4..5, "orpheusTag": "[cheerful]"|"[dramatic]"|"[professionally]"|"[excited]"|"[calm]" }\`
+   - NEVER repeat the same \`visualArchetype\` twice in one film!
 
 Return ONLY valid JSON:
 {
   "oneThingToRemember": "1 plain concrete sentence viewer remembers",
-  "workedExample": "e.g. GET /v1/feed from Tokyo hitting US-East origin",
+  "workedExample": "e.g. GET /v1/orders from New York hitting US-East origin",
   "selectedConceptName": "name of chosen concept",
   "candidateConcepts": [
     { "name": "string", "device": "string", "hookLine": "string", "beatSummary": "hook -> conflict -> proof -> payoff" }
@@ -38,12 +38,15 @@ Return ONLY valid JSON:
       "phase": "hook" | "conflict" | "mechanism" | "climax" | "resolution",
       "chapterTitle": "2-3 word chapter label",
       "headline": "3-6 punchy words (NO buzzwords)",
-      "visualNarration": "10-18 word clear narrative sentence explaining what is happening and why",
+      "visualNarration": "8-14 word crisp on-screen story line",
+      "spokenNarration": "10-18 word natural human voiceover with natural phrasing",
+      "vocalMood": "hook-curious",
+      "modulation": { "ratePct": 4, "pitchHz": 2, "orpheusTag": "[cheerful]" },
       "screenAction": "exact visual change happening on screen",
-      "visualArchetype": "bar-chart" | "network-topology" | "line-chart" | "code-terminal" | "radial-finale" | "comparison-split",
-      "concreteData": "exact metrics, labels, nodes, or code lines for this beat",
+      "visualArchetype": "network-topology" | "bar-chart" | "line-chart" | "code-terminal" | "radial-finale" | "comparison-split",
+      "concreteData": "exact metrics, labels, nodes, or code lines",
       "causalTransition": "so... / instead... / which drops...",
-      "estimatedReadSec": 3.0
+      "estimatedReadSec": 3.2
     }
   ]
 }`,
