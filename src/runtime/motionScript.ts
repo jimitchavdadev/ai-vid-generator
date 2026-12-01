@@ -1,5 +1,6 @@
 import { BROWSER_AUTO_DIRECTOR_SOURCE } from "./autoDirector.ts";
 import { BROWSER_EASINGS_SOURCE } from "./easings.ts";
+import { BROWSER_KIT_3D_SOURCE } from "./kit3d.ts";
 import { BROWSER_KIT_CHARTS_SOURCE } from "./kitCharts.ts";
 import { BROWSER_KIT_CORE_SOURCE } from "./kitCore.ts";
 import { BROWSER_KIT_DIAGRAMS_SOURCE } from "./kitDiagrams.ts";
@@ -70,25 +71,26 @@ export function buildMotionRuntimeScript(
     const enterP = progress(t, startSec, startSec + transDur, "easeOutCubic");
     const exitP = t > endSec - transDur ? 1 - progress(t, endSec - transDur, endSec, "easeInOutQuad") : 1;
     el.style.opacity = String(clamp(Math.min(enterP, exitP)));
-    let tx = 0, ty = 0, sc = 1;
-    if (transitionIn === "slide-left") tx = lerp(48, 0, enterP);
-    else if (transitionIn === "slide-up") ty = lerp(40, 0, enterP);
-    else if (transitionIn === "zoom-in") sc = lerp(0.95, 1, enterP);
+    let tx = 0, ty = 0, tz = 0, rx = 0, ry = 0, sc = 1;
+    if (transitionIn === "slide-left") { tx = lerp(52, 0, enterP); tz = lerp(-45, 0, enterP); ry = lerp(-6, 0, enterP); }
+    else if (transitionIn === "slide-up") { ty = lerp(42, 0, enterP); tz = lerp(-35, 0, enterP); rx = lerp(6, 0, enterP); }
+    else if (transitionIn === "zoom-in") { tz = lerp(-120, 0, enterP); sc = lerp(0.95, 1, enterP); }
     el.style.clipPath = transitionIn === "wipe-right" ? \`inset(0 \${(1 - enterP) * 100}% 0 0)\` : "";
-    el.style.transform = \`translate3d(\${tx}px, \${ty}px, 0) scale(\${sc})\`;
+    el.style.transform = \`translate3d(\${tx.toFixed(1)}px, \${ty.toFixed(1)}px, \${tz.toFixed(1)}px) rotateX(\${rx.toFixed(2)}deg) rotateY(\${ry.toFixed(2)}deg) scale(\${sc.toFixed(4)})\`;
     return clamp((t - startSec) / Math.max(0.001, endSec - startSec));
   };
 
   ${BROWSER_KIT_CORE_SOURCE}
   ${BROWSER_KIT_CHARTS_SOURCE}
   ${BROWSER_KIT_DIAGRAMS_SOURCE}
+  ${BROWSER_KIT_3D_SOURCE}
   ${BROWSER_AUTO_DIRECTOR_SOURCE}
 
   const meObj = {
     fps: ${fps}, totalDurationSec: ${totalDurationSec},
     Easings, clamp, clamp01, lerp, invLerp, progress, enterExit, stagger, countUp, typewriter, drawSvg, applyScene
   };
-  const mkObj = { ...KitCore, ...KitCharts, ...KitDiagrams };
+  const mkObj = { ...KitCore, ...KitCharts, ...KitDiagrams, ...Kit3D };
   Object.defineProperty(window, "MotionEngine", { value: meObj, writable: false, configurable: false });
   Object.defineProperty(window, "ME", { value: meObj, writable: false, configurable: false });
   Object.defineProperty(window, "MotionKit", { value: mkObj, writable: false, configurable: false });

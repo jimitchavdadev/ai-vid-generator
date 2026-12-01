@@ -30,11 +30,11 @@ const AutoDirector = (() => {
           const dur = 0.48;
           const fromVars = { opacity: 0 };
           const toVars = { opacity: 1, duration: dur, ease: "expo.out" };
-          if (motion === "pop") { fromVars.scale = 0.9; fromVars.y = 14; toVars.scale = 1; toVars.y = 0; toVars.ease = "back.out(1.4)"; }
-          else if (motion === "slide-left") { fromVars.x = 36; toVars.x = 0; }
-          else if (motion === "slide-right") { fromVars.x = -36; toVars.x = 0; }
+          if (motion === "pop") { fromVars.scale = 0.9; fromVars.y = 16; fromVars.z = -40; fromVars.rotateX = 7; toVars.scale = 1; toVars.y = 0; toVars.z = 0; toVars.rotateX = 0; toVars.ease = "back.out(1.4)"; }
+          else if (motion === "slide-left") { fromVars.x = 38; fromVars.rotateY = -6; toVars.x = 0; toVars.rotateY = 0; }
+          else if (motion === "slide-right") { fromVars.x = -38; fromVars.rotateY = 6; toVars.x = 0; toVars.rotateY = 0; }
           else if (motion === "fade") { /* opacity only */ }
-          else { fromVars.y = 24; toVars.y = 0; }
+          else { fromVars.y = 24; fromVars.z = -24; fromVars.rotateX = 5; toVars.y = 0; toVars.z = 0; toVars.rotateX = 0; }
           tl.fromTo(el, fromVars, toVars, Math.max(0, enterAt));
         });
       });
@@ -78,8 +78,18 @@ const AutoDirector = (() => {
           else if (kind === "terminal") MK.renderTerminal(el, { accent, ...cfg, progress: p });
           else if (kind === "network") MK.renderNetwork(el, { color: accent, ...cfg, drawProgress: p, packetProgress: loopP < 0 ? 0 : loopP });
         });
+
+        Array.from(secEl.querySelectorAll("[data-mk-3d]")).forEach((el) => {
+          const kind = el.getAttribute("data-mk-3d") || "core";
+          const cfg = safeParse(el.getAttribute("data-mk-props"));
+          const rawEnter = Number(el.getAttribute("data-enter"));
+          const startAt = clampToScene(rawEnter, sc, 0.2);
+          const p = ME.progress(t, startAt, startAt + 1.2, "easeOutCubic");
+          MK.renderObject3D(el, kind, t, cfg.color || accent, cfg.accent || ((sb.palette && sb.palette.secondary) || "#a855f7"), p);
+        });
       });
 
+      MK.renderBackdrop3D(document.getElementById("bg-3d"), t, sb);
       MK.animateParticles(document.getElementById("bg-particles"), t, accent);
       MK.updateChapterBar(document.getElementById("chapter-bar"), t, sb.totalDurationSec, chapters, accent);
       if (typeof window.renderCustom === "function") {

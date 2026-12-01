@@ -67,7 +67,7 @@ export async function evaluateDomAtTime(
         const boxes: Array<{ el: El; r: Rect }> = [];
         for (const el of Array.from(
           sc.querySelectorAll(
-            "h1,h2,h3,p,svg,.mk-glass,.mk-card-light,[data-enter],[data-reveal],[data-mk]"
+            "h1,h2,h3,p,svg,canvas,.mk-glass,.mk-card-light,[data-enter],[data-reveal],[data-mk],[data-mk-3d]"
           )
         )) {
           const st = g.getComputedStyle(el);

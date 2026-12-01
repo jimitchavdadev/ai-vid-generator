@@ -82,12 +82,12 @@ const KitCharts = (() => {
       const padPx = compact ? "16px 20px" : "24px 28px";
       const lblSize = compact ? 13 : 17;
       const barH = compact ? 10 : 20;
-      container.style.cssText = \`display:flex;flex-direction:column;gap:\${gapPx}px;width:100%;max-width:780px;margin:0 auto;padding:\${padPx};border-radius:18px;background:\${bgCard};border:1px solid \${borderCol};box-shadow:0 18px 45px rgba(0,0,0,0.12);\`;
+      container.style.cssText = \`display:flex;flex-direction:column;gap:\${gapPx}px;width:100%;min-width:340px;max-width:780px;margin:0 auto;padding:\${padPx};border-radius:18px;background:\${bgCard};border:1px solid \${borderCol};box-shadow:0 18px 45px rgba(0,0,0,0.12);\`;
       const lblCol = isLight ? "#0f172a" : "#f1f5f9";
       const trackCol = isLight ? "rgba(15,23,42,0.09)" : "rgba(255,255,255,0.1)";
       items.forEach((item, i) => {
         const row = document.createElement("div");
-        row.innerHTML = \`<div style="display:flex;justify-content:space-between;font-size:\${lblSize}px;margin-bottom:\${compact ? 4 : 8}px;color:\${lblCol};font-weight:700"><span>\${item.label}</span><span style="font-variant-numeric:tabular-nums;color:\${item.color || '#38bdf8'}">\${item.display || item.value}</span></div><div style="height:\${barH}px;background:\${trackCol};border-radius:999px;overflow:hidden"><div data-mk-fill="\${i}" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,\${item.color || '#38bdf8'},\${item.color2 || item.color || '#818cf8'});"></div></div>\`;
+        row.innerHTML = \`<div style="display:flex;justify-content:space-between;gap:16px;font-size:\${lblSize}px;margin-bottom:\${compact ? 4 : 8}px;color:\${lblCol};font-weight:700"><span>\${item.label}</span><span style="font-variant-numeric:tabular-nums;color:\${item.color || '#38bdf8'}">\${item.display || item.value}</span></div><div style="height:\${barH}px;background:\${trackCol};border-radius:999px;overflow:hidden"><div data-mk-fill="\${i}" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,\${item.color || '#38bdf8'},\${item.color2 || item.color || '#818cf8'});"></div></div>\`;
         container.appendChild(row);
       });
     }

@@ -22,6 +22,8 @@ html, body {
   height: ${height}px;
   overflow: hidden;
   background: var(--mk-bg, #070b14);
+  perspective: 1400px;
+  transform-style: preserve-3d;
 }
 .scene {
   position: absolute;
@@ -30,6 +32,7 @@ html, body {
   height: 100%;
   opacity: 0;
   pointer-events: none;
+  transform-style: preserve-3d;
 }
 .scene-camera {
   position: relative;
@@ -41,6 +44,7 @@ html, body {
   justify-content: center;
   padding: 52px 64px 76px 64px;
   transform-origin: center center;
+  transform-style: preserve-3d;
 }
 .mk-grid {
   background-image:
