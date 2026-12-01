@@ -1,0 +1,89 @@
+import type { AspectRatio, VideoFormat, VideoOptions } from "../types/brief.ts";
+
+export interface CliParsedArgs {
+  mode: "generate" | "studio" | "render-html" | "help";
+  prompt: string;
+  htmlPath?: string;
+  options: VideoOptions;
+}
+
+export function parseCliArgs(argv: string[]): CliParsedArgs {
+  const args = argv.slice(2);
+  if (args.includes("--help") || args.includes("-h")) {
+    return { mode: "help", prompt: "", options: {} };
+  }
+  if (args.includes("--studio")) {
+    return { mode: "studio", prompt: "", options: {} };
+  }
+
+  const options: VideoOptions = {};
+  const positional: string[] = [];
+  let htmlPath: string | undefined;
+
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i] ?? "";
+    const next = args[i + 1];
+
+    if (token === "--fps" && next) {
+      options.fps = Number(next);
+      i++;
+    } else if (token === "--duration" && next) {
+      options.durationSec = Number(next);
+      i++;
+    } else if (token === "--aspect" && next) {
+      options.aspectRatio = next as AspectRatio;
+      i++;
+    } else if (token === "--size" && next) {
+      const [w, h] = next.split("x").map(Number);
+      if (w && h) {
+        options.width = w;
+        options.height = h;
+      }
+      i++;
+    } else if (token === "--format" && next) {
+      options.format = next === "webm" ? "webm" : ("mp4" as VideoFormat);
+      i++;
+    } else if (token === "--out" && next) {
+      options.outputDir = next;
+      i++;
+    } else if (token === "--from-html" && next) {
+      htmlPath = next;
+      i++;
+    } else if (token === "--plan-only") {
+      options.planOnly = true;
+    } else if (!token.startsWith("--")) {
+      positional.push(token);
+    }
+  }
+
+  if (htmlPath) {
+    return { mode: "render-html", prompt: "", htmlPath, options };
+  }
+
+  const prompt = positional.join(" ").trim();
+  if (!prompt) {
+    return { mode: "help", prompt: "", options };
+  }
+  return { mode: "generate", prompt, options };
+}
+
+export function printCliHelp(): void {
+  console.log(`
+AI Motion Video Engine (HTML + Tailwind -> Silent MP4/WebM)
+
+Usage:
+  bun run index.ts "<your prompt>" [options]
+  bun run index.ts --studio
+  bun run index.ts --from-html <path/to/scene.html> [options]
+
+Options:
+  --duration <sec>     Target video duration in seconds (default: AI-chosen ~10s)
+  --fps <num>          Frames per second (default: 30)
+  --aspect <ratio>     16:9 | 9:16 | 1:1 (default: 16:9)
+  --size <WxH>         Explicit pixel dimensions, e.g. 1280x720 or 1920x1080
+  --format <ext>       mp4 | webm (default: mp4)
+  --out <dir>          Custom output directory
+  --plan-only          Generate brief, storyboard & HTML without rendering video
+  --studio             Start interactive web studio UI
+`);
+}
