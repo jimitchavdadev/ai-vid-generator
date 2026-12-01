@@ -59,6 +59,7 @@ async function main(): Promise<void> {
 
   console.log("\n=== Artifacts ===");
   console.log("Brief:       ", result.artifacts.briefPath);
+  console.log("StoryScript: ", result.artifacts.scriptPath);
   console.log("Storyboard:  ", result.artifacts.storyboardPath);
   console.log("HTML Scene:  ", result.artifacts.htmlPath);
   console.log("Audit/Review:", result.artifacts.reviewPath, `(healPasses=${result.healAttempts ?? 0})`);

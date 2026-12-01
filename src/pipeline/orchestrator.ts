@@ -14,6 +14,7 @@ import type {
 import { createRunDirName, writeJsonFile } from "../utils/files.ts";
 import { generateRawSceneHtml } from "./buildHtml.ts";
 import { planStoryboard } from "./plan.ts";
+import { createStoryAndScript } from "./scriptStory.ts";
 import { understandRequirements } from "./understand.ts";
 
 export async function runVideoEngine(
@@ -30,31 +31,40 @@ export async function runVideoEngine(
   const artifacts: PipelineArtifacts = {
     outputDir,
     briefPath: path.join(outputDir, "01-brief.json"),
-    storyboardPath: path.join(outputDir, "02-storyboard.json"),
-    htmlPath: path.join(outputDir, "03-scene.html"),
-    reviewPath: path.join(outputDir, "04-review.json"),
+    scriptPath: path.join(outputDir, "02-story-script.json"),
+    storyboardPath: path.join(outputDir, "03-storyboard.json"),
+    htmlPath: path.join(outputDir, "04-scene.html"),
+    reviewPath: path.join(outputDir, "05-review.json"),
   };
 
-  onProgress?.({ stage: "understand", message: "Phase 1: Analyzing requirements & visual spec..." });
+  onProgress?.({ stage: "understand", message: "Analyzing requirements & visual spec..." });
   const brief = await understandRequirements(client, userPrompt, options);
   await writeJsonFile(artifacts.briefPath, brief);
 
+  const targetSec = options.durationSec ?? brief.recommendedDurationSec ?? 10;
+  onProgress?.({
+    stage: "script",
+    message: `Crafting causal storyline, worked example & visual narration (${targetSec}s)...`,
+  });
+  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec);
+  await writeJsonFile(artifacts.scriptPath, storyScript);
+
   onProgress?.({
     stage: "plan",
-    message: `Phase 2: Planning ${brief.recommendedDurationSec}s causal storyboard (${brief.aspectRatio})...`,
+    message: `Mapping ${storyScript.beats.length} story beats to ${brief.aspectRatio} storyboard...`,
   });
-  const storyboard = await planStoryboard(client, userPrompt, brief, options);
+  const storyboard = await planStoryboard(client, userPrompt, brief, storyScript, options);
   await writeJsonFile(artifacts.storyboardPath, storyboard);
 
   onProgress?.({
     stage: "build-html",
-    message: `Phase 3: Building HTML/Tailwind + MotionKit for ${storyboard.scenes.length} scenes...`,
+    message: `Building HTML/Tailwind + GSAP + Lucide + MotionKit for ${storyboard.scenes.length} scenes...`,
   });
-  const rawHtml = await generateRawSceneHtml(client, brief, storyboard);
+  const rawHtml = await generateRawSceneHtml(client, brief, storyboard, storyScript);
 
   onProgress?.({
     stage: "validate",
-    message: "Phase 4: Running multi-scene DOM/pixel audit & self-healing loop...",
+    message: "Running DOM, narrative & pixel audit + self-healing loop...",
   });
   const heal = await runCrossCheckSelfHealLoop(
     client,
@@ -70,14 +80,14 @@ export async function runVideoEngine(
   let probe: VideoProbeInfo | undefined;
   if (!options.planOnly) {
     const format = options.format ?? "mp4";
-    const videoPath = path.join(outputDir, `05-video.${format}`);
-    const contactSheetPath = path.join(outputDir, "05-contact-sheet.png");
+    const videoPath = path.join(outputDir, `06-video.${format}`);
+    const contactSheetPath = path.join(outputDir, "06-contact-sheet.png");
     artifacts.videoPath = videoPath;
     artifacts.contactSheetPath = contactSheetPath;
 
     onProgress?.({
       stage: "render",
-      message: `Phase 5: Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height})...`,
+      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height})...`,
       progress: 0,
     });
 
@@ -109,5 +119,5 @@ export async function runVideoEngine(
     message: `Complete (healPasses=${heal.attempts}). Output: ${outputDir}`,
     progress: 1,
   });
-  return { brief, storyboard, artifacts, probe, healAttempts: heal.attempts };
+  return { brief, storyScript, storyboard, artifacts, probe, healAttempts: heal.attempts };
 }
