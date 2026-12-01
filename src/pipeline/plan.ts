@@ -5,6 +5,7 @@ import {
   type BriefAnalysis,
   type VideoOptions,
 } from "../types/brief.ts";
+import type { StoryScript } from "../types/story.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
 import { normalizeStoryboardPlan } from "./normalizePlan.ts";
 
@@ -12,6 +13,7 @@ export async function planStoryboard(
   client: GroqClient,
   userPrompt: string,
   brief: BriefAnalysis,
+  storyScript: StoryScript,
   options: VideoOptions
 ): Promise<StoryboardPlan> {
   const { width, height } = resolveDimensions(
@@ -26,6 +28,7 @@ export async function planStoryboard(
   const messages = buildPlanMessages(
     userPrompt,
     brief,
+    storyScript,
     width,
     height,
     fps,
@@ -34,21 +37,24 @@ export async function planStoryboard(
 
   let rawPlan = await client.completeJson<StoryboardPlan>({
     messages,
-    temperature: 0.45,
-    maxTokens: 2800,
+    temperature: 0.4,
+    maxTokens: 3000,
   });
 
-  if (totalDurationSec >= 6 && (!Array.isArray(rawPlan.scenes) || rawPlan.scenes.length < 3)) {
+  if (
+    storyScript.beats.length >= 3 &&
+    (!Array.isArray(rawPlan.scenes) || rawPlan.scenes.length < storyScript.beats.length)
+  ) {
     rawPlan = await client.completeJson<StoryboardPlan>({
       messages: [
         ...messages,
         {
           role: "user",
-          content: "You returned fewer than 3 scenes. Re-plan with EXACTLY 3 distinct contiguous scenes covering 0s to " + totalDurationSec + "s.",
+          content: `Re-plan with EXACTLY ${storyScript.beats.length} scenes matching each beat in storyScript.beats.`,
         },
       ],
-      temperature: 0.4,
-      maxTokens: 2800,
+      temperature: 0.35,
+      maxTokens: 3000,
     });
   }
 

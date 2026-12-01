@@ -52,10 +52,12 @@ export function renderStudioUiHtml(): string {
         <div class="tabs">
           <button class="tab active" data-view="video">Video</button>
           <button class="tab" data-view="html">Live HTML Scene</button>
+          <button class="tab" data-view="script">Story &amp; Script</button>
           <button class="tab" data-view="plan">Storyboard JSON</button>
         </div>
         <div id="panel-video"><video id="vid" controls loop muted playsinline></video></div>
         <div id="panel-html" style="display:none"><iframe id="frame"></iframe></div>
+        <div id="panel-script" style="display:none"><pre id="scriptJson"></pre></div>
         <div id="panel-plan" style="display:none"><pre id="planJson"></pre></div>
       </div>
     </div>
@@ -69,6 +71,7 @@ export function renderStudioUiHtml(): string {
         const v = btn.dataset.view;
         $("panel-video").style.display = v === "video" ? "block" : "none";
         $("panel-html").style.display = v === "html" ? "block" : "none";
+        $("panel-script").style.display = v === "script" ? "block" : "none";
         $("panel-plan").style.display = v === "plan" ? "block" : "none";
       };
     });
@@ -98,8 +101,9 @@ export function renderStudioUiHtml(): string {
           $("go").disabled = false;
           const dir = j.runDirName;
           const ext = $("format").value;
-          $("vid").src = "/api/artifacts/" + dir + "/05-video." + ext;
-          $("frame").src = "/api/artifacts/" + dir + "/03-scene.html";
+          $("vid").src = "/api/artifacts/" + dir + "/06-video." + ext;
+          $("frame").src = "/api/artifacts/" + dir + "/04-scene.html";
+          $("scriptJson").textContent = JSON.stringify(j.result.storyScript, null, 2);
           $("planJson").textContent = JSON.stringify(j.result.storyboard, null, 2);
         } else if (j.status === "error") {
           clearInterval(timer);

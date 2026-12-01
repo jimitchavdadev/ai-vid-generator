@@ -1,8 +1,10 @@
 import type { BriefAnalysis, VideoFormat } from "./brief.ts";
+import type { StoryScript } from "./story.ts";
 import type { StoryboardPlan } from "./storyboard.ts";
 
 export type PipelineStage =
   | "understand"
+  | "script"
   | "plan"
   | "build-html"
   | "compile-css"
@@ -44,6 +46,7 @@ export interface VideoProbeInfo {
 export interface PipelineArtifacts {
   outputDir: string;
   briefPath: string;
+  scriptPath: string;
   storyboardPath: string;
   htmlPath: string;
   reviewPath: string;
@@ -53,6 +56,7 @@ export interface PipelineArtifacts {
 
 export interface PipelineResult {
   brief: BriefAnalysis;
+  storyScript: StoryScript;
   storyboard: StoryboardPlan;
   artifacts: PipelineArtifacts;
   probe?: VideoProbeInfo;

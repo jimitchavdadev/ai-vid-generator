@@ -5,16 +5,18 @@ import {
   buildHtmlRepairMessages,
 } from "../prompts/buildHtmlPrompt.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
+import type { StoryScript } from "../types/story.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
 import { wrapScenesInShell } from "./sceneShell.ts";
 
 export async function generateRawSceneHtml(
   client: GroqClient,
   brief: BriefAnalysis,
-  storyboard: StoryboardPlan
+  storyboard: StoryboardPlan,
+  storyScript?: StoryScript
 ): Promise<string> {
   const raw = await client.completeText({
-    messages: buildHtmlMessages(brief, storyboard),
+    messages: buildHtmlMessages(brief, storyboard, storyScript),
     temperature: 0.4,
     maxTokens: 4200,
     jsonMode: false,
