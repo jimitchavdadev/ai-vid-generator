@@ -1,8 +1,9 @@
 import path from "node:path";
 import type { EngineConfig } from "../config.ts";
 import { GroqClient } from "../llm/groqClient.ts";
+import { generateContactSheet } from "../render/contactSheet.ts";
 import { renderHtmlToSilentVideo } from "../render/frameCapture.ts";
-import { validateSceneHtml } from "../runtime/sceneValidator.ts";
+import { runCrossCheckSelfHealLoop } from "../review/selfHealLoop.ts";
 import type { VideoOptions } from "../types/brief.ts";
 import type {
   PipelineArtifacts,
@@ -10,10 +11,9 @@ import type {
   ProgressCallback,
   VideoProbeInfo,
 } from "../types/pipeline.ts";
-import { createRunDirName, writeJsonFile, writeTextFile } from "../utils/files.ts";
-import { generateRawSceneHtml, repairRawSceneHtml } from "./buildHtml.ts";
+import { createRunDirName, writeJsonFile } from "../utils/files.ts";
+import { generateRawSceneHtml } from "./buildHtml.ts";
 import { planStoryboard } from "./plan.ts";
-import { finalizeSceneHtml } from "./sanitizeHtml.ts";
 import { understandRequirements } from "./understand.ts";
 
 export async function runVideoEngine(
@@ -32,80 +32,52 @@ export async function runVideoEngine(
     briefPath: path.join(outputDir, "01-brief.json"),
     storyboardPath: path.join(outputDir, "02-storyboard.json"),
     htmlPath: path.join(outputDir, "03-scene.html"),
+    reviewPath: path.join(outputDir, "04-review.json"),
   };
 
-  onProgress?.({ stage: "understand", message: "Analyzing prompt requirements..." });
+  onProgress?.({ stage: "understand", message: "Phase 1: Analyzing requirements & visual spec..." });
   const brief = await understandRequirements(client, userPrompt, options);
   await writeJsonFile(artifacts.briefPath, brief);
 
   onProgress?.({
     stage: "plan",
-    message: `Planning ${brief.recommendedDurationSec}s storyboard (${brief.aspectRatio})...`,
+    message: `Phase 2: Planning ${brief.recommendedDurationSec}s causal storyboard (${brief.aspectRatio})...`,
   });
   const storyboard = await planStoryboard(client, userPrompt, brief, options);
   await writeJsonFile(artifacts.storyboardPath, storyboard);
 
   onProgress?.({
     stage: "build-html",
-    message: `Generating HTML/Tailwind + MotionEngine for ${storyboard.scenes.length} scenes...`,
+    message: `Phase 3: Building HTML/Tailwind + MotionKit for ${storyboard.scenes.length} scenes...`,
   });
-  let rawHtml = await generateRawSceneHtml(client, brief, storyboard);
+  const rawHtml = await generateRawSceneHtml(client, brief, storyboard);
 
-  onProgress?.({ stage: "compile-css", message: "Compiling Tailwind CSS & injecting runtime..." });
-  let finalHtml = await finalizeSceneHtml(
+  onProgress?.({
+    stage: "validate",
+    message: "Phase 4: Running multi-scene DOM/pixel audit & self-healing loop...",
+  });
+  const heal = await runCrossCheckSelfHealLoop(
+    client,
     rawHtml,
-    storyboard.width,
-    storyboard.height,
-    storyboard.fps,
-    storyboard.totalDurationSec
-  );
-  await writeTextFile(artifacts.htmlPath, finalHtml);
-
-  onProgress?.({ stage: "validate", message: "Validating scene timeline in headless Chrome..." });
-  let validation = await validateSceneHtml(
     artifacts.htmlPath,
+    artifacts.reviewPath,
     config.chromePath,
-    storyboard.width,
-    storyboard.height,
-    storyboard.totalDurationSec
+    storyboard,
+    2,
+    onProgress
   );
-
-  if (!validation.valid) {
-    onProgress?.({
-      stage: "validate",
-      message: `Repairing scene error: ${validation.errors[0] ?? "unknown"}`,
-    });
-    rawHtml = await repairRawSceneHtml(client, rawHtml, validation.errors);
-    finalHtml = await finalizeSceneHtml(
-      rawHtml,
-      storyboard.width,
-      storyboard.height,
-      storyboard.fps,
-      storyboard.totalDurationSec
-    );
-    await writeTextFile(artifacts.htmlPath, finalHtml);
-
-    validation = await validateSceneHtml(
-      artifacts.htmlPath,
-      config.chromePath,
-      storyboard.width,
-      storyboard.height,
-      storyboard.totalDurationSec
-    );
-    if (!validation.valid) {
-      throw new Error(`Scene validation failed: ${validation.errors.join("; ")}`);
-    }
-  }
 
   let probe: VideoProbeInfo | undefined;
   if (!options.planOnly) {
     const format = options.format ?? "mp4";
-    const videoPath = path.join(outputDir, `04-video.${format}`);
+    const videoPath = path.join(outputDir, `05-video.${format}`);
+    const contactSheetPath = path.join(outputDir, "05-contact-sheet.png");
     artifacts.videoPath = videoPath;
+    artifacts.contactSheetPath = contactSheetPath;
 
     onProgress?.({
       stage: "render",
-      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height})...`,
+      message: `Phase 5: Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height})...`,
       progress: 0,
     });
 
@@ -122,8 +94,20 @@ export async function runVideoEngine(
       ffprobePath: config.ffprobePath,
       onProgress,
     });
+
+    await generateContactSheet(
+      config.ffmpegPath,
+      videoPath,
+      contactSheetPath,
+      storyboard.totalDurationSec,
+      storyboard.scenes.length
+    );
   }
 
-  onProgress?.({ stage: "done", message: `Finished! Output: ${outputDir}`, progress: 1 });
-  return { brief, storyboard, artifacts, probe };
+  onProgress?.({
+    stage: "done",
+    message: `Complete (healPasses=${heal.attempts}). Output: ${outputDir}`,
+    progress: 1,
+  });
+  return { brief, storyboard, artifacts, probe, healAttempts: heal.attempts };
 }

@@ -1,11 +1,12 @@
 import type { GroqClient } from "../llm/groqClient.ts";
-import { extractHtmlDocument } from "../llm/jsonParser.ts";
+import { extractCodeFence } from "../llm/jsonParser.ts";
 import {
   buildHtmlMessages,
   buildHtmlRepairMessages,
 } from "../prompts/buildHtmlPrompt.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
+import { wrapScenesInShell } from "./sceneShell.ts";
 
 export async function generateRawSceneHtml(
   client: GroqClient,
@@ -14,28 +15,45 @@ export async function generateRawSceneHtml(
 ): Promise<string> {
   const raw = await client.completeText({
     messages: buildHtmlMessages(brief, storyboard),
-    temperature: 0.45,
-    maxTokens: 5500,
+    temperature: 0.4,
+    maxTokens: 4200,
     jsonMode: false,
   });
 
-  const html = extractHtmlDocument(raw);
-  if (!html.includes("<html") && !html.includes("<!DOCTYPE")) {
-    throw new Error("LLM did not return a valid HTML document.");
+  const sections = extractCodeFence(raw, ["html", "htm"]);
+  if (!sections.includes("<section")) {
+    throw new Error("LLM did not return valid <section> scene blocks.");
   }
-  return html;
+  return wrapScenesInShell(sections, storyboard);
 }
 
 export async function repairRawSceneHtml(
   client: GroqClient,
   brokenHtml: string,
-  errors: string[]
+  errors: string[],
+  storyboard?: StoryboardPlan
 ): Promise<string> {
+  const sectionsOnly =
+    brokenHtml.match(/<section\b[\s\S]*<\/section>/i)?.[0] ?? brokenHtml;
+
   const raw = await client.completeText({
-    messages: buildHtmlRepairMessages(brokenHtml, errors),
-    temperature: 0.25,
-    maxTokens: 5500,
+    messages: buildHtmlRepairMessages(sectionsOnly, errors),
+    temperature: 0.2,
+    maxTokens: 4200,
     jsonMode: false,
   });
-  return extractHtmlDocument(raw);
+
+  const repaired = extractCodeFence(raw, ["html", "htm"]);
+  if (!repaired.includes("<section")) {
+    throw new Error("Repaired output did not contain <section> blocks.");
+  }
+  if (storyboard) {
+    const missing = storyboard.scenes.some(
+      (s) => !repaired.includes(`id="${s.id}"`) && !repaired.includes(`id='${s.id}'`)
+    );
+    if (missing) {
+      throw new Error("Repaired output dropped one or more storyboard scenes.");
+    }
+  }
+  return storyboard ? wrapScenesInShell(repaired, storyboard) : repaired;
 }

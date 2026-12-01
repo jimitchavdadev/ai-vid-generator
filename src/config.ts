@@ -4,6 +4,7 @@ export interface EngineConfig {
   groqApiKey: string;
   groqBaseUrl: string;
   groqModel: string;
+  groqFallbackModels: string[];
   chromePath: string;
   ffmpegPath: string;
   ffprobePath: string;
@@ -19,12 +20,18 @@ export function loadConfig(): EngineConfig {
     );
   }
 
+  const fallbackEnv = process.env.GROQ_FALLBACK_MODELS;
+  const groqFallbackModels = fallbackEnv
+    ? fallbackEnv.split(",").map((s) => s.trim()).filter(Boolean)
+    : ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+
   return {
     groqApiKey,
     groqBaseUrl: (
       process.env.GROQ_BASE_URL ?? "https://api.groq.com/openai/v1"
     ).replace(/\/+$/, ""),
     groqModel: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b",
+    groqFallbackModels,
     chromePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
     ffmpegPath: process.env.FFMPEG_PATH ?? "ffmpeg",
     ffprobePath: process.env.FFPROBE_PATH ?? "ffprobe",

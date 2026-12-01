@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../llm/groqClient.ts";
+import { HYPERFRAMES_SPEC_RULES } from "../skills/productionRules.ts";
 import type { VideoOptions } from "../types/brief.ts";
 
 export function buildUnderstandMessages(
@@ -15,17 +16,19 @@ export function buildUnderstandMessages(
   return [
     {
       role: "system",
-      content: `You are a Principal Motion Design Director. Analyze the user's video request and distill it into a crisp, visually cohesive creative brief for a SILENT (video-only, NO audio/voiceover/SFX) HTML+Tailwind motion graphics video.
+      content: `You are a Principal Motion Design Director. Analyze the user's video request and produce a spec-driven creative brief for a SILENT (video-only, NO audio) YouTube-grade HTML+Tailwind motion video.
 
-Return ONLY valid JSON matching this exact schema:
+${HYPERFRAMES_SPEC_RULES}
+
+Return ONLY valid JSON:
 {
   "title": "short catchy title",
   "coreMessage": "1-2 sentence central takeaway",
   "targetAudience": "who this is for",
-  "tone": "e.g. sleek, technical, energetic, editorial",
-  "visualStyle": "concrete visual language (e.g. dark glassmorphism with kinetic grid & neon vectors)",
+  "tone": "concrete editorial/product tone",
+  "visualStyle": "specific medium + surface rules tailored to the topic (not generic neon-on-black unless fitting)",
   "aspectRatio": "16:9" | "9:16" | "1:1",
-  "recommendedDurationSec": number (between 6 and 20; default ~10 unless user requested otherwise),
+  "recommendedDurationSec": number (6 to 20, default ~8-10),
   "colorPalette": {
     "background": "#hex",
     "surface": "#hex",
@@ -40,8 +43,8 @@ Return ONLY valid JSON matching this exact schema:
     "bodyFont": "system-ui, -apple-system, sans-serif",
     "monoFont": "ui-monospace, SFMono-Regular, Menlo, monospace"
   },
-  "keyVisualMetaphors": ["3 to 5 concrete visual elements/animations to draw with HTML/CSS/SVG"],
-  "storyArcSummary": "concise 3-4 beat visual narrative without audio"
+  "keyVisualMetaphors": ["3 to 4 concrete visual devices: charts, topologies, comparison cards, code terminals, or gauges"],
+  "storyArcSummary": "3-4 causal story beats (Problem -> Mechanism -> Proof -> Takeaway)"
 }`,
     },
     {

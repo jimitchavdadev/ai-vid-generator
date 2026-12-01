@@ -1,4 +1,8 @@
 import type { ChatMessage } from "../llm/groqClient.ts";
+import {
+  HYPERFRAMES_MOTION_RULES,
+  HYPERFRAMES_SPEC_RULES,
+} from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 
 export function buildPlanMessages(
@@ -12,65 +16,55 @@ export function buildPlanMessages(
   return [
     {
       role: "system",
-      content: `You are a Lead Storyboard & Motion Choreography Architect. Plan a frame-accurate, SILENT (video-only, NO audio) multi-scene motion graphics storyboard to be rendered in HTML + Tailwind CSS + inline SVG at ${width}x${height} (${fps} fps, ${totalDurationSec}s total).
+      content: `You are an Emmy-caliber Motion Graphics Director. Plan a SILENT (video-only, NO audio) multi-scene storyboard at ${width}x${height} (${fps}fps, ${totalDurationSec}s).
 
-Design rules:
-- Create 3 to 5 contiguous scenes covering 0s to ${totalDurationSec}s cleanly with no gaps.
-- Each scene needs distinct visual composition, purposeful camera drift, and 3 to 6 coordinated visual objects (headlines, cards, custom SVG diagrams/paths, stat counters, animated charts, glowing orbs, UI mockups, badges).
-- Motion should feel alive throughout every scene: staggered entrances, continuous ambient drift/pulse, animated SVG stroke drawing, data counters, or morphing highlights—not static slides!
-- Rely purely on visual storytelling, kinetic typography, and crisp iconography (NO audio, NO subtitles for spoken voiceover).
+${HYPERFRAMES_SPEC_RULES}
+${HYPERFRAMES_MOTION_RULES}
 
-Return ONLY valid JSON matching this schema:
+STRICT SCENE ARCHITECTURE:
+- Plan EXACTLY 3 or 4 contiguous causal scenes from 0s to ${totalDurationSec}s (never fewer than 3).
+- For ${width}x${height}: ${width < height ? "use vertical single-column stacked layouts" : "use balanced 2-column or centered layouts"}.
+- Every scene MUST have:
+  1. Eyebrow pill + punchy 3-6 word headline + 1-line subtitle
+  2. Rich hero centerpiece filling >= 45% of the stage ("comparison-split", "network-topology", "line-chart", "bar-chart", "code-terminal", or "radial-finale") with REAL numbers/labels (never constant flat values!)
+  3. A 2-3 item KPI/feature strip underneath.
+
+Return ONLY valid JSON:
 {
   "title": "string",
   "width": ${width},
   "height": ${height},
   "fps": ${fps},
   "totalDurationSec": ${totalDurationSec},
-  "palette": {
-    "background": "#hex",
-    "surface": "#hex",
-    "primary": "#hex",
-    "secondary": "#hex",
-    "accent": "#hex",
-    "text": "#hex",
-    "mutedText": "#hex"
-  },
-  "globalBackground": "CSS/Tailwind background description",
+  "palette": { "background":"#hex", "surface":"#hex", "primary":"#hex", "secondary":"#hex", "accent":"#hex", "text":"#hex", "mutedText":"#hex" },
+  "globalBackground": "surface + grid/dot texture matching palette",
   "scenes": [
     {
       "id": "scene-1",
-      "name": "Hook",
+      "name": "Short Chapter Title",
       "startSec": 0,
-      "endSec": 3.5,
-      "purpose": "what this scene communicates",
-      "backgroundStyle": "visual backdrop notes",
-      "transitionIn": "fade" | "slide-left" | "slide-up" | "zoom-in" | "wipe-right" | "none",
-      "transitionDurationSec": 0.45,
-      "camera": {
-        "startScale": 1.0,
-        "endScale": 1.05,
-        "startX": 0,
-        "endX": -12,
-        "startY": 0,
-        "endY": 0
-      },
+      "endSec": 2.5,
+      "purpose": "visual archetype + causal beat",
+      "backgroundStyle": "aurora + grid notes",
+      "transitionIn": "fade" | "slide-left" | "slide-up" | "zoom-in" | "wipe-right",
+      "transitionDurationSec": 0.4,
+      "camera": { "startScale": 1.0, "endScale": 1.035, "startX": 0, "endX": -10, "startY": 0, "endY": 0 },
       "objects": [
         {
           "id": "obj-1",
-          "type": "headline" | "subtitle" | "card" | "svg-graphic" | "chart" | "badge" | "stat-counter" | "timeline-node" | "glow-orb" | "mockup" | "particle-field",
-          "role": "semantic role",
-          "content": "exact text or SVG/data description",
-          "layoutHint": "position & sizing in ${width}x${height} frame",
-          "styleNotes": "Tailwind classes / colors / borders / glow",
+          "type": "headline" | "subtitle" | "card" | "svg-graphic" | "chart" | "badge" | "stat-counter" | "mockup",
+          "role": "eyebrow | headline | centerpiece | kpi-strip",
+          "content": "exact concise text, chart data array, or network nodes/edges",
+          "layoutHint": "centered / 2-col split / full-width chart",
+          "styleNotes": "palette contrast & card styling",
           "motion": {
-            "enterAtSec": 0.1,
-            "exitAtSec": 3.4,
-            "enterEffect": "spring scale + slide up",
-            "loopEffect": "gentle float",
-            "exitEffect": "fade out",
+            "enterAtSec": 0.08,
+            "exitAtSec": 2.4,
+            "enterEffect": "mask-up / blur-in / spring-card",
+            "loopEffect": "none on titles; data packet stream on diagrams",
+            "exitEffect": "clean fade",
             "easing": "easeOutExpo",
-            "keyframeNotes": "specific numerical motion details"
+            "keyframeNotes": "specific motion values"
           }
         }
       ]

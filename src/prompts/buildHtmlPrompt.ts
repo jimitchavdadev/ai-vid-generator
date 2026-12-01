@@ -1,4 +1,5 @@
 import type { ChatMessage } from "../llm/groqClient.ts";
+import { HYPERFRAMES_MOTION_RULES } from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
 
@@ -6,38 +7,59 @@ export function buildHtmlMessages(
   brief: BriefAnalysis,
   storyboard: StoryboardPlan
 ): ChatMessage[] {
-  const { width, height, fps, totalDurationSec } = storyboard;
+  const { width, height } = storyboard;
+  const compactScenes = storyboard.scenes.map((s) => ({
+    id: s.id,
+    name: s.name,
+    startSec: s.startSec,
+    endSec: s.endSec,
+    objects: s.objects.map((o) => ({
+      id: o.id,
+      type: o.type,
+      role: o.role,
+      content: o.content,
+      enterAtSec: o.motion.enterAtSec,
+    })),
+  }));
+
+  const isVertical = width < height;
+  const cardSurface = isLightHex(storyboard.palette.background)
+    ? "mk-card-light"
+    : "mk-glass";
 
   return [
     {
       role: "system",
-      content: `You build broadcast-grade motion graphics in a single self-contained HTML5 + Tailwind CSS + SVG + JavaScript document.
+      content: `Build ONLY the HTML \`<section id="scene-N" class="scene">\` blocks for a YouTube-studio-grade motion video. The outer \`.stage\`, grid, aurora, particles, chapter-bar, GSAP timeline, and Lucide icons are ALREADY handled by the host shell!
 
-CRITICAL RULES:
-1. VIDEO-ONLY: NO <audio>, <video>, WebAudio, or sound.
-2. CANVAS & OFFLINE: Exact stage ${width}px x ${height}px, \`overflow: hidden\`, \`margin: 0\`. NO external images, fonts, or CDN scripts—use Tailwind CSS classes, gradients, inline SVGs (avoid raw emoji icons), and system fonts.
-3. DETERMINISTIC MOTION API (\`window.ME\` is pre-injected):
-   Implement \`window.renderAtTime = function(t, frameIndex, totalFrames) { ... }\` as a PURE function of \`t\` (0..${totalDurationSec}s). NEVER use \`setInterval\`, \`setTimeout\`, \`requestAnimationFrame\`, or \`Date.now()\`.
-   Available \`ME\` helpers:
-   - \`ME.applyScene(sceneEl, t, startSec, endSec, transitionIn, transDur)\`: ALREADY sets \`sceneEl.style.opacity\`, \`visibility\`, and entrance transform. NEVER overwrite \`sceneEl.style.opacity\` with its return value! Animate camera scale/pan on a child \`.scene-camera\` div instead.
-   - \`ME.enterExit(t, enterAtSec, exitAtSec, enterDur=0.45, exitDur=0.25, easeName="easeOutCubic")\`: returns \`{ enter, exit, alpha, visible }\`. Use \`alpha\` for opacity and \`enter\` for crisp 0->1 entrance transforms so elements stay at full brightness (opacity=1) during the scene!
-   - \`ME.progress(t, startSec, endSec, easeName)\`, \`ME.stagger(t, baseStart, idx, stepSec, itemDurSec, easeName)\`, \`ME.lerp(a, b, p)\`, \`ME.clamp(v, min, max)\`
-   - \`ME.countUp(t, startSec, endSec, from, to, decimals)\`, \`ME.typewriter(t, startSec, endSec, text)\`, \`ME.drawSvg(svgOrPathEl, prog01)\`
-   - NEVER \`return\` out of \`renderAtTime\` inside an element check; update every scene/element independently.
-4. VISUAL CRAFT & SAFE-ZONE COMPOSITION:
-   - Use a centered \`w-[${width}px] h-[${height}px] relative overflow-hidden\` root; give every scene \`absolute inset-0 flex flex-col items-center justify-center gap-6 p-16\`.
-   - Prefer clean Flexbox/Grid layouts over raw absolute pixel coordinates so nothing ever clips at the edges; if using \`absolute\` positioning (e.g. badges/orbs), keep text/UI elements at least \`48px\` (\`top-12/bottom-12/left-12/right-12\`) inside the stage safe zone.
-   - Include high-contrast typography, glowing ambient radial orbs, glassmorphism cards, animated SVG diagrams/charts, and continuous motion (e.g. \`Math.sin(t * 2)\` float/pulse).
-   - Output ONLY \`<!DOCTYPE html>...</html>\`.`,
+${HYPERFRAMES_MOTION_RULES}
+
+DECLARATIVE MARKUP CONTRACT (zero JavaScript needed unless adding extra custom tweaks):
+1. For EVERY scene in \`Scenes\`, emit:
+   \`<section id="scene-N" class="scene"><div class="scene-camera">\`
+     \`<div class="w-full ${isVertical ? "max-w-xl" : "max-w-5xl"} flex flex-col gap-6">\`
+       - **Header stack** (\`flex flex-col items-start gap-3\`):
+         - Eyebrow pill: \`<div data-enter="T" data-motion="fade" class="inline-flex items-center gap-2 self-start w-fit px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider" style="background:...;color:..."><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>EYEBROW</span></div>\`
+         - Headline: \`<h1 data-reveal="mask-up" data-at="T" class="${isVertical ? "text-5xl" : "text-6xl"} font-extrabold mk-display">3-6 Word Headline</h1>\` (vary \`mask-up\` / \`blur-in\` / \`ink-sweep\`!)
+         - Subtitle: \`<p data-enter="T" data-motion="rise" class="text-xl opacity-80">Concise 1-line subtitle</p>\`
+       - **Hero Centerpiece** (pick matching archetype; ALWAYS include valid JSON in \`data-mk-props='...'\` with single-quoted attribute):
+         - Line chart: \`<svg data-mk="line" data-enter="T" viewBox="0 0 680 270" class="w-full h-[250px] ${cardSurface} rounded-2xl p-4" data-mk-props='{"values":[120,380,920,2100,4200],"labels":["Y1","Y2","Y3","Y4","Y5"],"color":"${storyboard.palette.primary}","accent":"${storyboard.palette.accent}"}'></svg>\`
+         - Bar chart: \`<div data-mk="bars" data-enter="T" data-mk-props='{"items":[{"label":"...","value":200,"display":"200 ms","color":"${storyboard.palette.accent}"},{"label":"...","value":20,"display":"20 ms","color":"${storyboard.palette.primary}"}]}'></div>\`
+         - Network diagram: \`<svg data-mk="network" data-enter="T" viewBox="0 0 960 280" class="w-full h-[240px] ${cardSurface} rounded-2xl p-3" data-mk-props='{"nodes":[{"id":"u","x":140,"y":145,"label":"User","tag":"1"},{"id":"e","x":480,"y":145,"label":"Edge","tag":"2","highlight":true},{"id":"o","x":820,"y":145,"label":"Origin","tag":"3"}],"edges":[{"from":"u","to":"e"},{"from":"e","to":"o"}],"color":"${storyboard.palette.primary}","accent":"${storyboard.palette.accent}"}'></svg>\`
+         - Radial gauge: \`<div class="${cardSurface} rounded-2xl p-6 flex items-center justify-center"><svg data-mk="gauge" data-enter="T" viewBox="0 0 220 220" class="w-52 h-52" data-mk-props='{"value":4200,"max":5000,"unit":"$","label":"ANNUAL GOAL","color":"${storyboard.palette.primary}"}'></svg></div>\`
+         - Code terminal: \`<div data-mk="terminal" data-enter="T" class="w-full" data-mk-props='{"title":"cli.ts","lines":[{"text":"$ run check","color":"#34d399"}]}'></div>\`
+       - **KPI / Feature Strip** (\`grid ${isVertical ? "grid-cols-1" : "grid-cols-3"} gap-4\`):
+         2–3 cards with \`data-enter="T" data-motion="pop"\`, \`${cardSurface} rounded-xl p-4 flex items-center gap-3\`, and crisp Lucide icon \`<i data-lucide="..." class="w-5 h-5"></i>\`.
+     \`</div>\`
+   \`</div></section>\`
+
+2. STRICT RULES:
+   - NO \`<audio>\`, \`<video>\`, external URLs, or \`<script>\` stubs. Output ONLY the \`<section>...</section>\` HTML blocks!
+   - Ensure \`data-enter\` and \`data-at\` times match each scene's \`startSec\` window.`,
     },
     {
       role: "user",
-      content: `Build HTML+Tailwind+MotionEngine (${width}x${height}, ${fps}fps, ${totalDurationSec}s).\nBrief: ${JSON.stringify({
-        title: brief.title,
-        tone: brief.tone,
-        visualStyle: brief.visualStyle,
-        typography: brief.typography,
-      })}\nStoryboard: ${JSON.stringify(storyboard)}`,
+      content: `Canvas: ${width}x${height}. Palette: ${JSON.stringify(storyboard.palette)}. Brief: ${brief.title} — ${brief.visualStyle}.\nScenes:\n${JSON.stringify(compactScenes)}`,
     },
   ];
 }
@@ -50,11 +72,21 @@ export function buildHtmlRepairMessages(
     {
       role: "system",
       content:
-        "You are a senior frontend motion debugger. Fix the provided HTML/JS document so there are zero runtime/console errors and `window.renderAtTime(t, frame, total)` runs cleanly at all timestamps. Return ONLY the full fixed `<!DOCTYPE html>...</html>` document.",
+        "Fix ALL P0/P1 findings in the `<section>` blocks. Keep ALL existing `<section id=\"scene-N\">` blocks (NEVER drop any scene!), keep declarative `data-enter`, `data-reveal`, `data-mk`, `data-mk-props` valid JSON, `inline-flex w-fit` on eyebrows, and explicit `viewBox` on every `<svg>`. Output ONLY all `<section>...</section>` blocks.",
     },
     {
       role: "user",
-      content: `Validation errors detected in headless Chrome:\n${errors.join("\n")}\n\nBroken HTML:\n${brokenHtml}`,
+      content: `Findings:\n${errors.join("\n")}\n\nSections:\n${brokenHtml}`,
     },
   ];
+}
+
+function isLightHex(hex: string): boolean {
+  const m = hex.replace("#", "").match(/^[0-9a-f]{6}$/i);
+  if (!m) return false;
+  const n = parseInt(m[0], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
 }

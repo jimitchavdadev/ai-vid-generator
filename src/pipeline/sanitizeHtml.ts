@@ -1,5 +1,7 @@
+import { buildStudioBaseCss } from "../css/studioBaseCss.ts";
 import { compileTailwindFromHtml } from "../css/tailwindCompiler.ts";
 import { buildMotionRuntimeScript } from "../runtime/motionScript.ts";
+import { getVendorScriptsHtml } from "../runtime/vendorBundle.ts";
 
 export async function finalizeSceneHtml(
   rawHtml: string,
@@ -9,26 +11,18 @@ export async function finalizeSceneHtml(
   totalDurationSec: number
 ): Promise<string> {
   let html = stripForbiddenMedia(rawHtml);
-  html = stripExternalTailwindCdn(html);
+  html = stripExternalCdnScripts(html);
+  html = stripRogueAnimationLoops(html);
+  html = neutralizeMockEngineShadowing(html);
 
   const compiledTailwind = await compileTailwindFromHtml(html);
-  const stageResetCss = `
-html, body {
-  width: ${width}px;
-  height: ${height}px;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-}
-*, *::before, *::after {
-  transition: none !important;
-}`;
+  const studioBase = buildStudioBaseCss(width, height);
 
-  const styleBlock = `<style id="tailwind-compiled">\n${compiledTailwind}\n${stageResetCss}\n</style>`;
+  const styleBlock = `<style id="tailwind-compiled">\n${compiledTailwind}\n${studioBase}\n</style>`;
+  const vendorScripts = getVendorScriptsHtml();
   const runtimeScript = buildMotionRuntimeScript(fps, totalDurationSec);
 
-  html = injectIntoHead(html, `${styleBlock}\n${runtimeScript}`);
+  html = injectIntoHead(html, `${styleBlock}\n${vendorScripts}\n${runtimeScript}`);
   return html;
 }
 
@@ -40,16 +34,26 @@ function stripForbiddenMedia(html: string): string {
     .replace(/<video\b[^>]*\/?>/gi, "");
 }
 
-function stripExternalTailwindCdn(html: string): string {
+function stripExternalCdnScripts(html: string): string {
   return html
     .replace(
-      /<script[^>]*src=["'][^"']*tailwindcss[^"']*["'][^>]*>\s*<\/script>/gi,
+      /<script[^>]*src=["']https?:\/\/[^"']+["'][^>]*>\s*<\/script>/gi,
       ""
     )
     .replace(
-      /<link[^>]*href=["'][^"']*tailwindcss[^"']*["'][^>]*\/?>/gi,
+      /<link[^>]*href=["']https?:\/\/[^"']*tailwindcss[^"']*["'][^>]*\/?>/gi,
       ""
     );
+}
+
+function stripRogueAnimationLoops(html: string): string {
+  return html.replace(/requestAnimationFrame\s*\(/g, "void(");
+}
+
+function neutralizeMockEngineShadowing(html: string): string {
+  return html
+    .replace(/\b(const|let|var)\s+(ME|MK|MotionEngine|MotionKit|gsap|lucide)\s*=/g, "$1 __stub_$2 =")
+    .replace(/\bwindow\.(ME|MK|MotionEngine|MotionKit|gsap|lucide)\s*=/g, "window.__stub_$1 =");
 }
 
 function injectIntoHead(html: string, snippet: string): string {

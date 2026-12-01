@@ -46,7 +46,9 @@ export interface PipelineArtifacts {
   briefPath: string;
   storyboardPath: string;
   htmlPath: string;
+  reviewPath: string;
   videoPath?: string;
+  contactSheetPath?: string;
 }
 
 export interface PipelineResult {
@@ -54,4 +56,5 @@ export interface PipelineResult {
   storyboard: StoryboardPlan;
   artifacts: PipelineArtifacts;
   probe?: VideoProbeInfo;
+  healAttempts?: number;
 }
