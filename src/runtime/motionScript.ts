@@ -35,11 +35,36 @@ export function buildMotionRuntimeScript(
     return text.slice(0, count);
   };
 
+  const enterExit = (
+    t,
+    enterAtSec,
+    exitAtSec,
+    enterDur = 0.45,
+    exitDur = 0.25,
+    easeName = "easeOutCubic"
+  ) => {
+    const dur = Math.max(0.05, exitAtSec - enterAtSec);
+    const eDur = Math.min(enterDur, dur * 0.6);
+    const xDur = Math.min(exitDur, dur * 0.4);
+    if (t < enterAtSec || t > exitAtSec) {
+      return { enter: t > exitAtSec ? 1 : 0, exit: 0, alpha: 0, visible: false };
+    }
+    const enter = progress(t, enterAtSec, enterAtSec + eDur, easeName);
+    const exit = t > exitAtSec - xDur ? 1 - progress(t, exitAtSec - xDur, exitAtSec, "easeInOutQuad") : 1;
+    return { enter, exit, alpha: clamp(Math.min(enter, exit)), visible: true };
+  };
+
   const drawSvg = (el, prog01) => {
-    if (!el || typeof el.getTotalLength !== "function") return;
-    const len = el.__len || (el.__len = el.getTotalLength());
-    el.style.strokeDasharray = String(len);
-    el.style.strokeDashoffset = String(len * (1 - clamp(prog01)));
+    if (!el) return;
+    const targets = typeof el.getTotalLength === "function"
+      ? [el]
+      : Array.from(el.querySelectorAll("path, circle, rect, line, polyline, polygon"));
+    for (const node of targets) {
+      if (typeof node.getTotalLength !== "function") continue;
+      const len = node.__len || (node.__len = node.getTotalLength());
+      node.style.strokeDasharray = String(len);
+      node.style.strokeDashoffset = String(len * (1 - clamp(prog01)));
+    }
   };
 
   const applyScene = (el, t, startSec, endSec, transitionIn = "fade", transDur = 0.5) => {
@@ -82,7 +107,7 @@ export function buildMotionRuntimeScript(
   window.MotionEngine = {
     fps: ${fps},
     totalDurationSec: ${totalDurationSec},
-    Easings, clamp, lerp, invLerp, progress, stagger, countUp, typewriter, drawSvg, applyScene
+    Easings, clamp, lerp, invLerp, progress, enterExit, stagger, countUp, typewriter, drawSvg, applyScene
   };
   window.ME = window.MotionEngine;
 

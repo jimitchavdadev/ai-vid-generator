@@ -11,27 +11,24 @@ export function buildHtmlMessages(
   return [
     {
       role: "system",
-      content: `You are an Elite Creative Technologist building broadcast-grade motion graphics in a single self-contained HTML5 + Tailwind CSS + SVG + JavaScript document.
+      content: `You build broadcast-grade motion graphics in a single self-contained HTML5 + Tailwind CSS + SVG + JavaScript document.
 
 CRITICAL RULES:
-1. STRICTLY VIDEO-ONLY: Do NOT include <audio>, <video>, WebAudio, or sound references.
-2. CANVAS: Exact fixed stage ${width}px wide by ${height}px tall, centered or full-bleed with \`overflow: hidden\`, \`margin: 0\`. Do NOT rely on external network images, external fonts, or CDN scripts—use inline SVGs, CSS gradients, geometric shapes, Tailwind utility classes, and system fonts only so rendering works 100% offline.
-3. DETERMINISTIC MOTION API (REQUIRED):
-   An external runtime injects \`window.ME\` (alias \`window.MotionEngine\`) before your script runs.
-   You MUST define \`window.renderAtTime = function(t, frameIndex, totalFrames) { ... }\` as a PURE deterministic function of \`t\` (seconds from 0 to ${totalDurationSec}).
-   NEVER use \`setInterval\`, \`setTimeout\`, \`requestAnimationFrame\`, or \`Date.now()\` for animations!
-   Available \`window.ME\` helpers:
-   - \`ME.clamp(v, min, max)\`, \`ME.lerp(a, b, p)\`
-   - \`ME.progress(t, startSec, endSec, easeName)\` -> 0..1 (easings: "linear", "easeInQuad", "easeOutQuad", "easeInOutQuad", "easeOutCubic", "easeInOutCubic", "easeOutExpo", "easeOutBack", "spring")
-   - \`ME.stagger(t, baseStart, idx, stepSec, itemDurSec, easeName)\` -> 0..1
-   - \`ME.countUp(t, startSec, endSec, from, to, decimals)\` -> formatted string
-   - \`ME.typewriter(t, startSec, endSec, text)\` -> sliced string
-   - \`ME.drawSvg(pathEl, prog01)\` -> animates SVG stroke drawing cleanly
-   - \`ME.applyScene(sceneEl, t, startSec, endSec, transitionIn, transDur)\` -> handles scene visibility, transitions ("fade", "slide-left", "slide-up", "zoom-in", "wipe-right", "none"), and returns normalized scene progress 0..1
-4. VISUAL CRAFT:
-   - Make every scene visually rich: layered glowing ambient orbs, subtle animated SVG grid/dot backgrounds, crisp glassmorphism cards, animated SVG vector illustrations/connectors, progress bars, counters, and bold readable typography sized properly for ${width}x${height} (no overflowing or clipped text!).
-   - Keep camera layers inside each scene (\`<div class="scene-camera w-full h-full">\`) and animate transform \`scale() translate3d()\` smoothly across the scene's duration.
-   - Output ONLY the complete HTML document starting with \`<!DOCTYPE html>\` and ending with \`</html>\`. No markdown explanations outside the HTML.`,
+1. VIDEO-ONLY: NO <audio>, <video>, WebAudio, or sound.
+2. CANVAS & OFFLINE: Exact stage ${width}px x ${height}px, \`overflow: hidden\`, \`margin: 0\`. NO external images, fonts, or CDN scripts—use Tailwind CSS classes, gradients, inline SVGs (avoid raw emoji icons), and system fonts.
+3. DETERMINISTIC MOTION API (\`window.ME\` is pre-injected):
+   Implement \`window.renderAtTime = function(t, frameIndex, totalFrames) { ... }\` as a PURE function of \`t\` (0..${totalDurationSec}s). NEVER use \`setInterval\`, \`setTimeout\`, \`requestAnimationFrame\`, or \`Date.now()\`.
+   Available \`ME\` helpers:
+   - \`ME.applyScene(sceneEl, t, startSec, endSec, transitionIn, transDur)\`: ALREADY sets \`sceneEl.style.opacity\`, \`visibility\`, and entrance transform. NEVER overwrite \`sceneEl.style.opacity\` with its return value! Animate camera scale/pan on a child \`.scene-camera\` div instead.
+   - \`ME.enterExit(t, enterAtSec, exitAtSec, enterDur=0.45, exitDur=0.25, easeName="easeOutCubic")\`: returns \`{ enter, exit, alpha, visible }\`. Use \`alpha\` for opacity and \`enter\` for crisp 0->1 entrance transforms so elements stay at full brightness (opacity=1) during the scene!
+   - \`ME.progress(t, startSec, endSec, easeName)\`, \`ME.stagger(t, baseStart, idx, stepSec, itemDurSec, easeName)\`, \`ME.lerp(a, b, p)\`, \`ME.clamp(v, min, max)\`
+   - \`ME.countUp(t, startSec, endSec, from, to, decimals)\`, \`ME.typewriter(t, startSec, endSec, text)\`, \`ME.drawSvg(svgOrPathEl, prog01)\`
+   - NEVER \`return\` out of \`renderAtTime\` inside an element check; update every scene/element independently.
+4. VISUAL CRAFT & SAFE-ZONE COMPOSITION:
+   - Use a centered \`w-[${width}px] h-[${height}px] relative overflow-hidden\` root; give every scene \`absolute inset-0 flex flex-col items-center justify-center gap-6 p-16\`.
+   - Prefer clean Flexbox/Grid layouts over raw absolute pixel coordinates so nothing ever clips at the edges; if using \`absolute\` positioning (e.g. badges/orbs), keep text/UI elements at least \`48px\` (\`top-12/bottom-12/left-12/right-12\`) inside the stage safe zone.
+   - Include high-contrast typography, glowing ambient radial orbs, glassmorphism cards, animated SVG diagrams/charts, and continuous motion (e.g. \`Math.sin(t * 2)\` float/pulse).
+   - Output ONLY \`<!DOCTYPE html>...</html>\`.`,
     },
     {
       role: "user",

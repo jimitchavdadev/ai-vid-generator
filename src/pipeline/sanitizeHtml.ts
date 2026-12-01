@@ -20,6 +20,9 @@ html, body {
   padding: 0;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+}
+*, *::before, *::after {
+  transition: none !important;
 }`;
 
   const styleBlock = `<style id="tailwind-compiled">\n${compiledTailwind}\n${stageResetCss}\n</style>`;
