@@ -19,7 +19,7 @@ export async function finalizeSceneHtml(
   const studioBase = buildStudioBaseCss(width, height);
 
   const styleBlock = `<style id="tailwind-compiled">\n${compiledTailwind}\n${studioBase}\n</style>`;
-  const vendorScripts = getVendorScriptsHtml();
+  const vendorScripts = await getVendorScriptsHtml();
   const runtimeScript = buildMotionRuntimeScript(fps, totalDurationSec);
 
   html = injectIntoHead(html, `${styleBlock}\n${vendorScripts}\n${runtimeScript}`);

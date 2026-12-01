@@ -1,6 +1,6 @@
 # AI Motion Video Engine (HTML + Tailwind + GSAP + Neural Voice → MP4)
 
-An audio-synchronized, multi-phase AI motion graphics engine integrating `skills.sh` packs (`heygen-com/hyperframes`, `remotion-dev/skills`, `data-storytelling`, `antislop-copywriting`, `tailwind-design-system`), **Tailwind CSS v4**, **GSAP 3**, **Lucide Icons**, **Edge Neural / Kokoro-82M / Groq Orpheus TTS**, **Playwright**, and **FFmpeg**.
+An audio-synchronized, 3D-animated multi-phase AI motion graphics engine integrating `skills.sh` packs (`heygen-com/hyperframes`, `remotion-dev/skills`, `data-storytelling`, `antislop-copywriting`, `tailwind-design-system`), **Three.js WebGL**, **CSS 3D Perspective**, **Tailwind CSS v4**, **GSAP 3**, **Lucide Icons**, **Edge Neural / Kokoro-82M / Groq Orpheus TTS**, **Playwright**, and **FFmpeg**.
 
 ## Production Phases & Audio-Visual Sync
 

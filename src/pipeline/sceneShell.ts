@@ -35,9 +35,10 @@ export function wrapScenesInShell(
 </head>
 <body>
   <div class="stage" style="width:${width}px;height:${height}px;background:${palette.background};color:${palette.text}">
-    <div class="absolute inset-0 ${gridClass} opacity-80 pointer-events-none"></div>
-    <div class="absolute -top-36 -left-36 w-[520px] h-[520px] rounded-full blur-[120px] opacity-25 pointer-events-none" style="background:${palette.primary}"></div>
-    <div class="absolute -bottom-36 -right-36 w-[520px] h-[520px] rounded-full blur-[120px] opacity-20 pointer-events-none" style="background:${palette.secondary}"></div>
+    <div class="absolute inset-0 ${gridClass} opacity-60 pointer-events-none"></div>
+    <canvas id="bg-3d" width="${width}" height="${height}" class="absolute inset-0 pointer-events-none"></canvas>
+    <div class="absolute -top-36 -left-36 w-[520px] h-[520px] rounded-full blur-[120px] opacity-20 pointer-events-none" style="background:${palette.primary}"></div>
+    <div class="absolute -bottom-36 -right-36 w-[520px] h-[520px] rounded-full blur-[120px] opacity-18 pointer-events-none" style="background:${palette.secondary}"></div>
     <div id="bg-particles" class="absolute inset-0 pointer-events-none"></div>
     ${vignetteHtml}
     ${sectionsOnly}
