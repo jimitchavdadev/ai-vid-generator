@@ -2,7 +2,7 @@ import path from "node:path";
 import type { EngineConfig } from "../config.ts";
 import { GroqClient } from "../llm/groqClient.ts";
 import { generateContactSheet } from "../render/contactSheet.ts";
-import { renderHtmlToSilentVideo } from "../render/frameCapture.ts";
+import { renderHtmlToVideo } from "../render/frameCapture.ts";
 import { runCrossCheckSelfHealLoop } from "../review/selfHealLoop.ts";
 import type { VideoOptions } from "../types/brief.ts";
 import type {
@@ -11,7 +11,9 @@ import type {
   ProgressCallback,
   VideoProbeInfo,
 } from "../types/pipeline.ts";
+import type { AudioTimeline } from "../types/voice.ts";
 import { createRunDirName, writeJsonFile } from "../utils/files.ts";
+import { synthesizeSynchronizedNarration } from "../voice/audioTimeline.ts";
 import { generateRawSceneHtml } from "./buildHtml.ts";
 import { planStoryboard } from "./plan.ts";
 import { createStoryAndScript } from "./scriptStory.ts";
@@ -44,16 +46,44 @@ export async function runVideoEngine(
   const targetSec = options.durationSec ?? brief.recommendedDurationSec ?? 10;
   onProgress?.({
     stage: "script",
-    message: `Crafting causal storyline, worked example & visual narration (${targetSec}s)...`,
+    message: `Crafting causal storyline & voiceover script (${targetSec}s target)...`,
   });
   const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec);
   await writeJsonFile(artifacts.scriptPath, storyScript);
 
+  const voiceProvider = options.noAudio
+    ? "none"
+    : (options.voiceProvider ?? config.voiceProvider);
+  let audioTimeline: AudioTimeline | undefined;
+  if (voiceProvider !== "none") {
+    onProgress?.({
+      stage: "voice",
+      message: `Synthesizing modulated voiceover (${voiceProvider}) & locking timeline...`,
+    });
+    audioTimeline = await synthesizeSynchronizedNarration(
+      config,
+      storyScript,
+      outputDir,
+      voiceProvider,
+      options.voice,
+      options.durationSec
+    );
+    artifacts.audioPath = audioTimeline.masterAudioPath;
+    await writeJsonFile(path.join(outputDir, "02c-audio-timeline.json"), audioTimeline);
+  }
+
   onProgress?.({
     stage: "plan",
-    message: `Mapping ${storyScript.beats.length} story beats to ${brief.aspectRatio} storyboard...`,
+    message: `Mapping ${storyScript.beats.length} beats (${audioTimeline ? `${audioTimeline.totalDurationSec}s audio-locked` : `${targetSec}s`})...`,
   });
-  const storyboard = await planStoryboard(client, userPrompt, brief, storyScript, options);
+  const storyboard = await planStoryboard(
+    client,
+    userPrompt,
+    brief,
+    storyScript,
+    options,
+    audioTimeline
+  );
   await writeJsonFile(artifacts.storyboardPath, storyboard);
 
   onProgress?.({
@@ -87,13 +117,14 @@ export async function runVideoEngine(
 
     onProgress?.({
       stage: "render",
-      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height})...`,
+      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height}, audio=${Boolean(audioTimeline)})...`,
       progress: 0,
     });
 
-    probe = await renderHtmlToSilentVideo({
+    probe = await renderHtmlToVideo({
       htmlPath: artifacts.htmlPath,
       outputPath: videoPath,
+      audioPath: audioTimeline?.masterAudioPath,
       width: storyboard.width,
       height: storyboard.height,
       fps: storyboard.fps,
@@ -119,5 +150,13 @@ export async function runVideoEngine(
     message: `Complete (healPasses=${heal.attempts}). Output: ${outputDir}`,
     progress: 1,
   });
-  return { brief, storyScript, storyboard, artifacts, probe, healAttempts: heal.attempts };
+  return {
+    brief,
+    storyScript,
+    audioTimeline,
+    storyboard,
+    artifacts,
+    probe,
+    healAttempts: heal.attempts,
+  };
 }

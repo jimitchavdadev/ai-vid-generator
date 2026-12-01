@@ -7,6 +7,7 @@ import {
 } from "../types/brief.ts";
 import type { StoryScript } from "../types/story.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
+import type { AudioTimeline } from "../types/voice.ts";
 import { normalizeStoryboardPlan } from "./normalizePlan.ts";
 
 export async function planStoryboard(
@@ -14,7 +15,8 @@ export async function planStoryboard(
   userPrompt: string,
   brief: BriefAnalysis,
   storyScript: StoryScript,
-  options: VideoOptions
+  options: VideoOptions,
+  audioTimeline?: AudioTimeline
 ): Promise<StoryboardPlan> {
   const { width, height } = resolveDimensions(
     brief.aspectRatio,
@@ -23,7 +25,10 @@ export async function planStoryboard(
   );
   const fps = clampFps(options.fps ?? 30);
   const totalDurationSec =
-    options.durationSec ?? brief.recommendedDurationSec ?? 10;
+    audioTimeline?.totalDurationSec ??
+    options.durationSec ??
+    brief.recommendedDurationSec ??
+    10;
 
   const messages = buildPlanMessages(
     userPrompt,
@@ -32,7 +37,8 @@ export async function planStoryboard(
     width,
     height,
     fps,
-    totalDurationSec
+    totalDurationSec,
+    audioTimeline
   );
 
   let rawPlan = await client.completeJson<StoryboardPlan>({
@@ -64,7 +70,8 @@ export async function planStoryboard(
     width,
     height,
     fps,
-    totalDurationSec
+    totalDurationSec,
+    audioTimeline
   );
 }
 

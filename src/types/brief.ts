@@ -1,3 +1,5 @@
+import type { VoiceProviderName } from "./voice.ts";
+
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 export type VideoFormat = "mp4" | "webm";
 
@@ -10,6 +12,9 @@ export interface VideoOptions {
   format?: VideoFormat;
   outputDir?: string;
   planOnly?: boolean;
+  noAudio?: boolean;
+  voiceProvider?: VoiceProviderName;
+  voice?: string;
 }
 
 export interface ColorPalette {

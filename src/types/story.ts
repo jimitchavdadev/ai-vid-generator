@@ -1,3 +1,5 @@
+import type { VocalMood, VoiceModulation } from "./voice.ts";
+
 export type StoryBeatPhase =
   | "hook"
   | "conflict"
@@ -18,6 +20,9 @@ export interface StoryBeat {
   chapterTitle: string;
   headline: string;
   visualNarration: string;
+  spokenNarration: string;
+  vocalMood: VocalMood;
+  modulation: VoiceModulation;
   screenAction: string;
   visualArchetype:
     | "comparison-split"

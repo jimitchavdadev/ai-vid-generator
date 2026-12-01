@@ -5,6 +5,7 @@ import {
 } from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 import type { StoryScript } from "../types/story.ts";
+import type { AudioTimeline } from "../types/voice.ts";
 
 export function buildPlanMessages(
   userPrompt: string,
@@ -13,12 +14,25 @@ export function buildPlanMessages(
   width: number,
   height: number,
   fps: number,
-  totalDurationSec: number
+  totalDurationSec: number,
+  audioTimeline?: AudioTimeline
 ): ChatMessage[] {
+  const lockedTimingNote = audioTimeline
+    ? `\nAUDIO-LOCKED SCENE WINDOWS (use these EXACT startSec/endSec):\n${JSON.stringify(
+        audioTimeline.clips.map((c) => ({
+          beatId: c.beatId,
+          startSec: c.sceneStartSec,
+          audioStartSec: c.audioStartSec,
+          audioEndSec: c.audioEndSec,
+          endSec: c.sceneEndSec,
+        }))
+      )}`
+    : "";
+
   return [
     {
       role: "system",
-      content: `You are a Lead Storyboard & Motion Choreography Architect. Convert the approved Story Script beats into a timed ${width}x${height} (${fps}fps, ${totalDurationSec}s) visual storyboard (SILENT, NO audio).
+      content: `You are a Lead Storyboard & Motion Choreography Architect. Convert the approved Story Script beats into a timed ${width}x${height} (${fps}fps, ${totalDurationSec}s) visual storyboard.${lockedTimingNote}
 
 ${HYPERFRAMES_SPEC_RULES}
 ${HYPERFRAMES_MOTION_RULES}

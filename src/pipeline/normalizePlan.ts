@@ -5,6 +5,7 @@ import type {
   StoryScene,
   TransitionType,
 } from "../types/storyboard.ts";
+import type { AudioTimeline } from "../types/voice.ts";
 
 const VALID_TRANSITIONS: TransitionType[] = [
   "fade",
@@ -21,26 +22,75 @@ export function normalizeStoryboardPlan(
   width: number,
   height: number,
   fps: number,
-  totalDurationSec: number
+  totalDurationSec: number,
+  audioTimeline?: AudioTimeline
 ): StoryboardPlan {
   const scenes = Array.isArray(raw.scenes) ? raw.scenes : [];
   if (scenes.length === 0) {
     throw new Error("Storyboard planner produced zero scenes.");
   }
 
-  const normalizedScenes = normalizeSceneTimings(scenes, totalDurationSec);
+  const lockedDuration = audioTimeline ? audioTimeline.totalDurationSec : totalDurationSec;
+  const normalizedScenes = audioTimeline && audioTimeline.clips.length === scenes.length
+    ? lockScenesToAudio(scenes, audioTimeline)
+    : normalizeSceneTimings(scenes, lockedDuration);
 
   return {
     title: raw.title?.trim() || brief.title,
     width,
     height,
     fps,
-    totalDurationSec,
+    totalDurationSec: lockedDuration,
     palette: raw.palette?.background ? raw.palette : brief.colorPalette,
     globalBackground:
       raw.globalBackground || brief.colorPalette.background || "#090d16",
     scenes: normalizedScenes,
   };
+}
+
+function lockScenesToAudio(
+  scenes: StoryScene[],
+  timeline: AudioTimeline
+): StoryScene[] {
+  return scenes.map((scene, idx) => {
+    const clip = timeline.clips[idx]!;
+    const dur = clip.sceneEndSec - clip.sceneStartSec;
+    const transitionIn = VALID_TRANSITIONS.includes(scene.transitionIn)
+      ? scene.transitionIn
+      : idx === 0
+        ? "fade"
+        : "slide-up";
+
+    const transitionDurationSec = Math.min(
+      dur * 0.25,
+      Math.max(0.2, Number(scene.transitionDurationSec) || 0.35)
+    );
+
+    const objects = (Array.isArray(scene.objects) ? scene.objects : []).map((obj, oIdx) => ({
+      ...obj,
+      motion: {
+        ...obj.motion,
+        enterAtSec: round2(
+          Math.min(
+            clip.audioEndSec - 0.3,
+            Math.max(clip.sceneStartSec + 0.06, clip.audioStartSec - 0.12 + oIdx * 0.09)
+          )
+        ),
+        exitAtSec: round2(Math.max(clip.audioEndSec, clip.sceneEndSec - 0.08)),
+      },
+    }));
+
+    return {
+      ...scene,
+      id: scene.id || `scene-${idx + 1}`,
+      startSec: clip.sceneStartSec,
+      endSec: clip.sceneEndSec,
+      transitionIn,
+      transitionDurationSec: round2(transitionDurationSec),
+      camera: normalizeCamera(scene.camera),
+      objects,
+    };
+  });
 }
 
 function normalizeSceneTimings(
@@ -71,7 +121,7 @@ function normalizeSceneTimings(
 
     const transitionDurationSec = Math.min(
       dur * 0.35,
-      Math.max(0.2, Number(scene.transitionDurationSec) || 0.45)
+      Math.max(0.2, Number(scene.transitionDurationSec) || 0.4)
     );
 
     return {

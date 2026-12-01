@@ -3,14 +3,15 @@ import { pathToFileURL } from "node:url";
 import type { RenderVideoParams, VideoProbeInfo } from "../types/pipeline.ts";
 import { ensureDir } from "../utils/files.ts";
 import { launchBrowser } from "./browserLauncher.ts";
-import { probeVideoFile, startSilentFfmpegEncoder } from "./ffmpegEncoder.ts";
+import { probeVideoFile, startFfmpegEncoder } from "./ffmpegEncoder.ts";
 
-export async function renderHtmlToSilentVideo(
+export async function renderHtmlToVideo(
   params: RenderVideoParams
 ): Promise<VideoProbeInfo> {
   const {
     htmlPath,
     outputPath,
+    audioPath,
     width,
     height,
     fps,
@@ -25,7 +26,7 @@ export async function renderHtmlToSilentVideo(
   await ensureDir(path.dirname(outputPath));
   const totalFrames = Math.max(1, Math.round(totalDurationSec * fps));
   const browser = await launchBrowser(chromePath);
-  const encoder = startSilentFfmpegEncoder(ffmpegPath, outputPath, fps, format);
+  const encoder = startFfmpegEncoder(ffmpegPath, outputPath, fps, format, audioPath);
 
   try {
     const page = await browser.newPage({
@@ -78,8 +79,11 @@ export async function renderHtmlToSilentVideo(
   }
 
   const probe = await probeVideoFile(ffprobePath, outputPath);
-  if (probe.hasAudioStream) {
-    throw new Error("Rendered video unexpectedly contains an audio stream.");
+  if (audioPath && !probe.hasAudioStream) {
+    throw new Error("Audio track was expected in final video but missing.");
+  }
+  if (!audioPath && probe.hasAudioStream) {
+    throw new Error("Rendered silent video unexpectedly contains an audio stream.");
   }
   return probe;
 }

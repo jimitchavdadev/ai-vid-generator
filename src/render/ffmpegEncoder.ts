@@ -8,11 +8,12 @@ export interface FfmpegSession {
   finish: () => Promise<void>;
 }
 
-export function startSilentFfmpegEncoder(
+export function startFfmpegEncoder(
   ffmpegPath: string,
   outputPath: string,
   fps: number,
-  format: VideoFormat
+  format: VideoFormat,
+  audioPath?: string
 ): FfmpegSession {
   const codecArgs =
     format === "webm"
@@ -30,6 +31,13 @@ export function startSilentFfmpegEncoder(
           "+faststart",
         ];
 
+  const audioInput = audioPath ? ["-i", audioPath] : [];
+  const audioCodec = audioPath
+    ? format === "webm"
+      ? ["-map", "0:v:0", "-map", "1:a:0", "-c:a", "libopus", "-b:a", "128k", "-shortest"]
+      : ["-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest"]
+    : ["-an"];
+
   const args = [
     "-y",
     "-f",
@@ -40,8 +48,9 @@ export function startSilentFfmpegEncoder(
     String(fps),
     "-i",
     "-",
-    "-an",
+    ...audioInput,
     ...codecArgs,
+    ...audioCodec,
     outputPath,
   ];
 
@@ -57,9 +66,8 @@ export function startSilentFfmpegEncoder(
   const exitPromise = new Promise<void>((resolve, reject) => {
     proc.on("error", reject);
     proc.on("close", (code) => {
-      if (code === 0) {
-        resolve();
-      } else {
+      if (code === 0) resolve();
+      else {
         reject(
           new Error(
             `FFmpeg exited with code ${code}: ${stderrChunks.join("").slice(-500)}`
@@ -74,11 +82,8 @@ export function startSilentFfmpegEncoder(
       const ok = proc.stdin.write(buffer, (err) => {
         if (err) reject(err);
       });
-      if (ok) {
-        resolve();
-      } else {
-        proc.stdin.once("drain", resolve);
-      }
+      if (ok) resolve();
+      else proc.stdin.once("drain", resolve);
     });
 
   const finish = async (): Promise<void> => {
@@ -99,7 +104,7 @@ export async function probeVideoFile(
       "-v",
       "error",
       "-show_entries",
-      "stream=codec_type,codec_name,width,height:format=duration,size",
+      "stream=codec_type,codec_name,width,height,duration:format=duration,size",
       "-of",
       "json",
       videoPath,
@@ -109,9 +114,7 @@ export async function probeVideoFile(
 
   const stdout = await new Response(proc.stdout).text();
   const code = await proc.exited;
-  if (code !== 0) {
-    throw new Error(`ffprobe failed with exit code ${code}`);
-  }
+  if (code !== 0) throw new Error(`ffprobe failed with exit code ${code}`);
 
   const parsed = JSON.parse(stdout) as {
     streams?: Array<{
@@ -119,20 +122,22 @@ export async function probeVideoFile(
       codec_name?: string;
       width?: number;
       height?: number;
+      duration?: string;
     }>;
-    format?: { duration?: string; size?: string };
+    format?: { duration?: string };
   };
 
   const streams = parsed.streams ?? [];
   const videoStream = streams.find((s) => s.codec_type === "video");
-  const hasAudioStream = streams.some((s) => s.codec_type === "audio");
+  const audioStream = streams.find((s) => s.codec_type === "audio");
   const stat = await fs.stat(videoPath);
 
   return {
     width: videoStream?.width ?? 0,
     height: videoStream?.height ?? 0,
     durationSec: Number(parsed.format?.duration ?? 0),
-    hasAudioStream,
+    hasAudioStream: Boolean(audioStream),
+    audioDurationSec: audioStream?.duration ? Number(audioStream.duration) : undefined,
     codecName: videoStream?.codec_name ?? "unknown",
     sizeBytes: stat.size,
   };

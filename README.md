@@ -1,27 +1,19 @@
-# AI Motion Video Engine (HTML + Tailwind + GSAP → Silent Video)
+# AI Motion Video Engine (HTML + Tailwind + GSAP + Neural Voice → MP4)
 
-A 6-phase AI motion graphics engine integrating specialized `skills.sh` packs across every phase — **Creative Spec**, **Storyline & Anti-Slop Visual Narration**, **Shot Storyboard**, **HTML/Tailwind + GSAP + Lucide + MotionKit Build**, **Cross-Check Self-Healing Audit**, and **Silent Frame-by-Frame Render**.
+An audio-synchronized, multi-phase AI motion graphics engine integrating `skills.sh` packs (`heygen-com/hyperframes`, `remotion-dev/skills`, `data-storytelling`, `antislop-copywriting`, `tailwind-design-system`), **Tailwind CSS v4**, **GSAP 3**, **Lucide Icons**, **Edge Neural / Kokoro-82M / Groq Orpheus TTS**, **Playwright**, and **FFmpeg**.
 
-## 6-Phase Architecture & `skills.sh` Integration
+## Production Phases & Audio-Visual Sync
 
 1. **Phase 1 — Creative Spec (`01-brief.json`)** · `src/pipeline/understand.ts`
-   - Skills: `heygen-com/hyperframes` (`spec.md`) + `nextlevelbuilder/ui-ux-pro-max`
-   - Turns requirements into concrete typography scale, palette, visual medium, and framing rules.
-2. **Phase 2 — Storyline, Script & Visual Narration (`02-story-script.json`)** · `src/pipeline/scriptStory.ts`
-   - Skills: `heygen-com/hyperframes` (`story.md`) + `wshobson/agents/data-storytelling` + `miqdadbadjuber/anti-slop/antislop-copywriting` + `coreyhaines31/marketingskills/copywriting`
-   - Sketches 3 concepts, picks the strongest causal spine with a single worked example, and writes beat-by-beat silent `visualNarration` sentences free of AI buzzwords.
-3. **Phase 3 — Shot Storyboard & Motion Choreography (`03-storyboard.json`)** · `src/pipeline/plan.ts`
-   - Skills: `101-skills/superpowers/storyboard-creation` + `heygen-com/hyperframes` (`motion.md`) + `remotion-dev/skills`
-   - Maps story beats to timed scenes (`startSec`/`endSec` aligned to reading hold budgets), varied visual archetypes, camera drift, and transitions.
-4. **Phase 4 — Declarative HTML + Tailwind + GSAP + Lucide Build (`04-scene.html`)** · `src/pipeline/buildHtml.ts`, `sceneShell.ts`, `src/runtime/autoDirector.ts`
-   - Skills: `wshobson/agents/tailwind-design-system` + `heygen-com/hyperframes` (`tailwind`, `runtimes.md`)
-   - Compiles Tailwind v4 offline, bundles `gsap@3` + `lucide` icons, and wires `MotionKit` charts/networks/terminals/gauges + GSAP timelines.
-5. **Phase 5 — Cross-Check Self-Healing Loop (`05-review.json`)** · `src/review/domAudit.ts`, `domEvaluator.ts`, `pixelMetrics.ts`, `selfHealLoop.ts`
-   - Skills: `heygen-com/hyperframes` (`review.md`)
-   - Audits headless Chrome scene midpoints for runtime errors, narrative copy presence, empty SVGs, sibling overlaps, clipping, and pixel changes, running up to 2 LLM self-heal passes.
-6. **Phase 6 — Silent Render & Contact Sheet (`06-video.mp4`, `06-contact-sheet.png`)** · `src/render/frameCapture.ts`, `ffmpegEncoder.ts`, `contactSheet.ts`
-   - Skills: `remotion-dev/skills` (`remotion-render`)
-   - Captures PNG frames at `t = frame / fps`, pipes to FFmpeg (`-an`, zero audio stream), verifies via `ffprobe`, and tiles a contact sheet.
+2. **Phase 2 — Storyline, Script & Voice Modulation (`02-story-script.json`)** · `src/pipeline/scriptStory.ts`
+   - Sketches 3 concepts, picks 1 worked-example spine, and generates beat-by-beat `visualNarration`, `spokenNarration`, `vocalMood`, and prosody modulation (`ratePct`, `pitchHz`, `orpheusTag`).
+3. **Phase 2.5 — Expressive Voice Synthesis & Timeline Lock (`02b-narration.wav`, `02c-audio-timeline.json`)** · `src/voice/`
+   - Synthesizes per-beat clips via **Microsoft Edge Neural** (`en-US-AndrewNeural` with SSML `ProsodyOptions`), **Kokoro-82M local ONNX** (`af_heart`, `am_michael`, etc.), or **Groq Orpheus** (`canopylabs/orpheus-v1-english`).
+   - Measures exact clip durations with `ffprobe`, computes locked scene boundaries (`sceneStartSec`, `audioStartSec`, `audioEndSec`, `sceneEndSec`), and mixes a `-16 LUFS` normalized 48 kHz master track.
+4. **Phase 3 — Audio-Locked Storyboard (`03-storyboard.json`)** · `src/pipeline/plan.ts`, `normalizePlan.ts`
+5. **Phase 4 — HTML + Tailwind + GSAP + Lucide + MotionKit (`04-scene.html`)** · `src/pipeline/buildHtml.ts`, `sceneShell.ts`, `src/runtime/autoDirector.ts`
+6. **Phase 5 — Cross-Check Self-Healing Loop (`05-review.json`)** · `src/review/domAudit.ts`, `domEvaluator.ts`, `pixelMetrics.ts`, `selfHealLoop.ts`
+7. **Phase 6 — Synchronized Render & Contact Sheet (`06-video.mp4`, `06-contact-sheet.png`)** · `src/render/frameCapture.ts`, `ffmpegEncoder.ts`, `contactSheet.ts`
 
 ## Setup & Usage
 
@@ -29,8 +21,12 @@ A 6-phase AI motion graphics engine integrating specialized `skills.sh` packs ac
 2. Run `bun install`.
 3. CLI:
    ```bash
-   bun run index.ts "Launch video for NexusEdge: an AI-native global API gateway that cuts p99 latency from 320ms to 18ms, showing origin vs edge latency bars, live CLI deploy terminal, global 3-region routing network, and 99.99% uptime gauge." --duration 10 --fps 30 --aspect 16:9
+   bun run index.ts "Launch video for NexusEdge: an AI-native global API gateway that cuts p99 latency from 320ms to 18ms, showing origin vs edge latency bars, live CLI deploy terminal, global 3-region routing network, and 99.99% uptime gauge." --fps 30 --aspect 16:9
    ```
+   Voice options:
+   - `--voice-provider <auto|edge|kokoro|orpheus|none>`
+   - `--voice <name>` (e.g., `en-US-AndrewNeural`, `en-US-AvaNeural`, `af_heart`, `am_michael`, `troy`)
+   - `--no-audio` (silent video only)
 4. Web Studio:
    ```bash
    bun run studio

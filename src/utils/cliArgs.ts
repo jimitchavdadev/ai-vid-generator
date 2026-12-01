@@ -1,4 +1,5 @@
 import type { AspectRatio, VideoFormat, VideoOptions } from "../types/brief.ts";
+import type { VoiceProviderName } from "../types/voice.ts";
 
 export interface CliParsedArgs {
   mode: "generate" | "studio" | "render-html" | "help";
@@ -49,6 +50,14 @@ export function parseCliArgs(argv: string[]): CliParsedArgs {
     } else if (token === "--from-html" && next) {
       htmlPath = next;
       i++;
+    } else if (token === "--voice" && next) {
+      options.voice = next;
+      i++;
+    } else if (token === "--voice-provider" && next) {
+      options.voiceProvider = next as VoiceProviderName;
+      i++;
+    } else if (token === "--no-audio") {
+      options.noAudio = true;
     } else if (token === "--plan-only") {
       options.planOnly = true;
     } else if (!token.startsWith("--")) {
@@ -83,7 +92,10 @@ Options:
   --size <WxH>         Explicit pixel dimensions, e.g. 1280x720 or 1920x1080
   --format <ext>       mp4 | webm (default: mp4)
   --out <dir>          Custom output directory
-  --plan-only          Generate brief, storyboard & HTML without rendering video
-  --studio             Start interactive web studio UI
+  --plan-only              Generate spec, story, audio & HTML without rendering video
+  --voice-provider <name>  auto | edge | kokoro | orpheus | none (default: auto)
+  --voice <id>             Voice name (e.g. en-US-AndrewNeural, af_heart, am_michael, troy)
+  --no-audio               Disable voice narration (silent video only)
+  --studio                 Start interactive web studio UI
 `);
 }
