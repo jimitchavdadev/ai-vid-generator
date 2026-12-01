@@ -98,7 +98,7 @@ export function renderStudioUiHtml(): string {
           $("go").disabled = false;
           const dir = j.runDirName;
           const ext = $("format").value;
-          $("vid").src = "/api/artifacts/" + dir + "/04-video." + ext;
+          $("vid").src = "/api/artifacts/" + dir + "/05-video." + ext;
           $("frame").src = "/api/artifacts/" + dir + "/03-scene.html";
           $("planJson").textContent = JSON.stringify(j.result.storyboard, null, 2);
         } else if (j.status === "error") {

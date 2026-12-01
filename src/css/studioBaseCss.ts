@@ -1,0 +1,78 @@
+export function buildStudioBaseCss(width: number, height: number): string {
+  return `
+html, body {
+  width: ${width}px;
+  height: ${height}px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--mk-bg, #070b14);
+  color: var(--mk-text, #f8fafc);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+  transition: none !important;
+}
+.stage {
+  position: relative;
+  width: ${width}px;
+  height: ${height}px;
+  overflow: hidden;
+  background: var(--mk-bg, #070b14);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.scene-camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 52px 64px 76px 64px;
+  transform-origin: center center;
+}
+.mk-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.mk-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.mk-dots {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.mk-vignette {
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(2, 6, 23, 0.58) 100%);
+}
+.mk-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(15, 23, 42, 0.78));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+}
+.mk-card-light {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+}
+.mk-tabular { font-variant-numeric: tabular-nums; }
+.mk-display { letter-spacing: -0.032em; line-height: 1.08; }
+`;
+}

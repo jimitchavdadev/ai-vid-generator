@@ -58,11 +58,15 @@ async function main(): Promise<void> {
   );
 
   console.log("\n=== Artifacts ===");
-  console.log("Brief:      ", result.artifacts.briefPath);
-  console.log("Storyboard: ", result.artifacts.storyboardPath);
-  console.log("HTML Scene: ", result.artifacts.htmlPath);
+  console.log("Brief:       ", result.artifacts.briefPath);
+  console.log("Storyboard:  ", result.artifacts.storyboardPath);
+  console.log("HTML Scene:  ", result.artifacts.htmlPath);
+  console.log("Audit/Review:", result.artifacts.reviewPath, `(healPasses=${result.healAttempts ?? 0})`);
   if (result.artifacts.videoPath) {
-    console.log("Video:      ", result.artifacts.videoPath);
+    console.log("Video:       ", result.artifacts.videoPath);
+  }
+  if (result.artifacts.contactSheetPath) {
+    console.log("ContactSheet:", result.artifacts.contactSheetPath);
   }
   if (result.probe) {
     console.log(

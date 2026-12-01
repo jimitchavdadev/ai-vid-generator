@@ -23,18 +23,34 @@ export async function planStoryboard(
   const totalDurationSec =
     options.durationSec ?? brief.recommendedDurationSec ?? 10;
 
-  const rawPlan = await client.completeJson<StoryboardPlan>({
-    messages: buildPlanMessages(
-      userPrompt,
-      brief,
-      width,
-      height,
-      fps,
-      totalDurationSec
-    ),
+  const messages = buildPlanMessages(
+    userPrompt,
+    brief,
+    width,
+    height,
+    fps,
+    totalDurationSec
+  );
+
+  let rawPlan = await client.completeJson<StoryboardPlan>({
+    messages,
     temperature: 0.45,
     maxTokens: 2800,
   });
+
+  if (totalDurationSec >= 6 && (!Array.isArray(rawPlan.scenes) || rawPlan.scenes.length < 3)) {
+    rawPlan = await client.completeJson<StoryboardPlan>({
+      messages: [
+        ...messages,
+        {
+          role: "user",
+          content: "You returned fewer than 3 scenes. Re-plan with EXACTLY 3 distinct contiguous scenes covering 0s to " + totalDurationSec + "s.",
+        },
+      ],
+      temperature: 0.4,
+      maxTokens: 2800,
+    });
+  }
 
   return normalizeStoryboardPlan(
     rawPlan,

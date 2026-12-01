@@ -15,34 +15,50 @@ export interface CompletionOptions {
 }
 
 interface GroqResponse {
-  choices?: Array<{
-    message?: { content?: string };
-    finish_reason?: string;
-  }>;
-  error?: { message?: string };
+  choices?: Array<{ message?: { content?: string } }>;
 }
 
 export class GroqClient {
+  private activeModelIdx = -1;
+
   constructor(private readonly config: EngineConfig) {}
 
+  private getModels(): string[] {
+    return [this.config.groqModel, ...this.config.groqFallbackModels];
+  }
+
   async completeText(options: CompletionOptions): Promise<string> {
-    const retries = options.retries ?? 4;
+    const models = this.getModels();
+    let startIdx = Math.max(0, this.activeModelIdx);
+    const retries = options.retries ?? 3;
+    let currentOptions = { ...options };
     let lastError: unknown;
 
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      try {
-        return await this.sendRequest(options);
-      } catch (err) {
-        lastError = err;
-        if (attempt < retries) {
-          const waitMs = parseRetryDelayMs(err, attempt);
-          await Bun.sleep(waitMs);
+    for (let mIdx = startIdx; mIdx < models.length; mIdx++) {
+      const model = models[mIdx]!;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const text = await this.sendRequest(model, currentOptions);
+          this.activeModelIdx = mIdx;
+          return text;
+        } catch (err) {
+          lastError = err;
+          if (err instanceof RateOrApiError) {
+            if (isDailyQuotaExhausted(err)) break;
+            if (err.status === 413 && currentOptions.maxTokens) {
+              currentOptions = {
+                ...currentOptions,
+                maxTokens: Math.max(1800, Math.floor(currentOptions.maxTokens * 0.82)),
+              };
+            }
+          }
+          if (attempt < retries) {
+            await Bun.sleep(parseRetryDelayMs(err, attempt));
+          }
         }
       }
     }
-    throw lastError instanceof Error
-      ? lastError
-      : new Error(String(lastError));
+    throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
   async completeJson<T>(options: CompletionOptions): Promise<T> {
@@ -53,15 +69,17 @@ export class GroqClient {
     return parseJsonResponse<T>(raw);
   }
 
-  private async sendRequest(options: CompletionOptions): Promise<string> {
+  private async sendRequest(model: string, options: CompletionOptions): Promise<string> {
     const url = `${this.config.groqBaseUrl}/chat/completions`;
     const body: Record<string, unknown> = {
-      model: this.config.groqModel,
+      model,
       messages: options.messages,
       temperature: options.temperature ?? 0.4,
-      max_tokens: options.maxTokens ?? 8192,
+      max_tokens: options.maxTokens ?? 4800,
     };
-
+    if (model.includes("gpt-oss")) {
+      body.reasoning_effort = "low";
+    }
     if (options.jsonMode) {
       body.response_format = { type: "json_object" };
     }
@@ -105,18 +123,24 @@ class RateOrApiError extends Error {
   }
 }
 
+function isDailyQuotaExhausted(err: RateOrApiError): boolean {
+  return (
+    err.status === 429 &&
+    ((err.retryAfterMs !== undefined && err.retryAfterMs > 60000) ||
+      /tokens per day|TPD/i.test(err.message))
+  );
+}
+
 function parseRetryDelayMs(err: unknown, attempt: number): number {
   if (err instanceof RateOrApiError) {
     if (err.retryAfterMs && Number.isFinite(err.retryAfterMs)) {
-      return Math.min(20000, err.retryAfterMs + 400);
+      return Math.min(35000, err.retryAfterMs + 600);
     }
     const match = err.message.match(/try again in\s+([\d.]+)s/i);
     if (match?.[1]) {
-      return Math.min(20000, Math.ceil(Number(match[1]) * 1000) + 500);
+      return Math.min(35000, Math.ceil(Number(match[1]) * 1000) + 700);
     }
-    if (err.status === 429) {
-      return 6500 * (attempt + 1);
-    }
+    if (err.status === 429) return 8000 * (attempt + 1);
   }
-  return 800 * (attempt + 1);
+  return 1000 * (attempt + 1);
 }
