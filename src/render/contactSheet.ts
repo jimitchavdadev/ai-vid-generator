@@ -5,8 +5,8 @@ export async function generateContactSheet(
   totalDurationSec: number,
   sceneCount = 4
 ): Promise<void> {
-  const count = Math.max(2, Math.min(6, sceneCount));
-  const cols = count <= 3 ? count : 2;
+  const count = Math.max(2, Math.min(12, sceneCount));
+  const cols = count <= 3 ? count : count <= 6 ? 2 : 3;
   const rows = Math.ceil(count / cols);
   const fpsFilter = (count / Math.max(1, totalDurationSec)).toFixed(4);
 

@@ -35,14 +35,20 @@ export function renderStudioUiHtml(): string {
     <div class="sub">Story scriptwriter, voice synthesis, 3D WebGL + HTML/Tailwind choreography, self-healing audit, and 2K H.264 mastering.</div>
     <div class="grid">
       <div class="card">
-        <label>Video Requirements</label>
-        <textarea id="prompt" placeholder="Describe the motion video you want to create..."></textarea>
+        <label>Video Topic / Full Brief</label>
+        <textarea id="prompt" placeholder="Describe the video topic, deliverables, styling medium, and tone..."></textarea>
+        <label>Deliverables / Sections (optional, one per line)</label>
+        <textarea id="deliverables" style="min-height:68px" placeholder="Leave blank to let AI define everything, or list sections/metrics..."></textarea>
+        <div class="row">
+          <div><label>Styling (optional)</label><input id="styling" placeholder="Obsidian Glass / Warm Paper / Neon" /></div>
+          <div><label>Tone (optional)</label><input id="tone" placeholder="Executive, documentary, high-energy..." /></div>
+        </div>
         <div class="row">
           <div><label>Quality</label><select id="quality"><option value="2k">2K (2560x1440)</option><option value="1080p">1080p (1920x1080)</option><option value="720p">720p (1280x720)</option></select></div>
           <div><label>Aspect</label><select id="aspect"><option value="16:9">16:9 Widescreen</option><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Square</option></select></div>
         </div>
         <div class="row">
-          <div><label>Duration (sec)</label><input id="duration" type="number" min="3" max="45" value="10" /></div>
+          <div><label>Duration (blank = auto variable)</label><input id="duration" type="number" min="4" max="240" value="" placeholder="Auto (covers deliverables)" /></div>
           <div><label>FPS</label><input id="fps" type="number" min="15" max="60" value="30" /></div>
         </div>
         <div class="row">
@@ -91,9 +97,12 @@ export function renderStudioUiHtml(): string {
         body: JSON.stringify({
           prompt: $("prompt").value,
           options: {
+            deliverables: $("deliverables").value.split("\\n").map(s => s.trim()).filter(Boolean),
+            styling: $("styling").value.trim() || undefined,
+            tone: $("tone").value.trim() || undefined,
             quality: $("quality").value,
             aspectRatio: $("aspect").value,
-            durationSec: Number($("duration").value),
+            durationSec: Number($("duration").value) || undefined,
             fps: Number($("fps").value),
             format: $("format").value,
             voiceProvider: $("voiceProvider").value,

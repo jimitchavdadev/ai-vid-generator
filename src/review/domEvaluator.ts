@@ -9,6 +9,7 @@ export interface DomEvalStats {
   overlapCount: number;
   missingViewBoxCount: number;
   emptySvgCount: number;
+  brokenImgCount: number;
   storyTextLen: number;
   mkKinds: string[];
   webglReady: boolean;
@@ -62,6 +63,7 @@ export async function evaluateDomAtTime(
       let overlapCount = 0;
       let missingViewBoxCount = 0;
       let emptySvgCount = 0;
+      let brokenImgCount = 0;
       let storyTextLen = 0;
       const mkKinds: string[] = [];
 
@@ -113,6 +115,10 @@ export async function evaluateDomAtTime(
           }
           if (sv.children.length === 0) emptySvgCount++;
         }
+        for (const im of Array.from(sc.querySelectorAll("img"))) {
+          const img = im as unknown as { complete?: boolean; naturalWidth?: number };
+          if (img.complete && (img.naturalWidth ?? 0) === 0) brokenImgCount++;
+        }
       }
       return {
         tickError,
@@ -123,6 +129,7 @@ export async function evaluateDomAtTime(
         overlapCount,
         missingViewBoxCount,
         emptySvgCount,
+        brokenImgCount,
         storyTextLen,
         mkKinds,
         webglReady,

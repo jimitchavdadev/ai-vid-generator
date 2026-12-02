@@ -44,26 +44,27 @@ export async function planStoryboard(
     audioTimeline
   );
 
+  const planTokens = Math.min(7200, Math.max(3000, storyScript.beats.length * 720));
   let rawPlan = await client.completeJson<StoryboardPlan>({
     messages,
     temperature: 0.4,
-    maxTokens: 3000,
+    maxTokens: planTokens,
   });
 
   if (
-    storyScript.beats.length >= 3 &&
-    (!Array.isArray(rawPlan.scenes) || rawPlan.scenes.length < storyScript.beats.length)
+    !Array.isArray(rawPlan.scenes) ||
+    rawPlan.scenes.length !== storyScript.beats.length
   ) {
     rawPlan = await client.completeJson<StoryboardPlan>({
       messages: [
         ...messages,
         {
           role: "user",
-          content: `Re-plan with EXACTLY ${storyScript.beats.length} scenes matching each beat in storyScript.beats.`,
+          content: `Re-plan with EXACTLY ${storyScript.beats.length} scenes (one scene per beat id/timing in exact order).`,
         },
       ],
       temperature: 0.35,
-      maxTokens: 3000,
+      maxTokens: planTokens,
     });
   }
 

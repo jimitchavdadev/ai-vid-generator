@@ -5,28 +5,36 @@ import {
   buildHtmlRepairMessages,
 } from "../prompts/buildHtmlPrompt.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
+import type { MediaManifest } from "../types/media.ts";
 import type { StoryScript } from "../types/story.ts";
-import type { StoryboardPlan } from "../types/storyboard.ts";
+import type { StoryboardPlan, StoryScene } from "../types/storyboard.ts";
 import { wrapScenesInShell } from "./sceneShell.ts";
 
 export async function generateRawSceneHtml(
   client: GroqClient,
   brief: BriefAnalysis,
   storyboard: StoryboardPlan,
-  storyScript?: StoryScript
+  storyScript?: StoryScript,
+  mediaManifest?: MediaManifest
 ): Promise<string> {
-  const raw = await client.completeText({
-    messages: buildHtmlMessages(brief, storyboard, storyScript),
-    temperature: 0.4,
-    maxTokens: 4200,
-    jsonMode: false,
-  });
+  const batches = chunkArray(storyboard.scenes, storyboard.scenes.length <= 4 ? 4 : 3);
+  const sectionBlocks: string[] = [];
 
-  const sections = extractCodeFence(raw, ["html", "htm"]);
-  if (!sections.includes("<section")) {
-    throw new Error("LLM did not return valid <section> scene blocks.");
+  for (const batch of batches) {
+    const raw = await client.completeText({
+      messages: buildHtmlMessages(brief, storyboard, storyScript, batch, mediaManifest),
+      temperature: 0.4,
+      maxTokens: 4500,
+      jsonMode: false,
+    });
+    const extracted = extractCodeFence(raw, ["html", "htm"]);
+    if (!extracted.includes("<section")) {
+      throw new Error(`LLM did not return valid <section> blocks for ${batch.map((s) => s.id).join(",")}`);
+    }
+    sectionBlocks.push(extracted);
   }
-  return wrapScenesInShell(sections, storyboard);
+
+  return wrapScenesInShell(sectionBlocks.join("\n"), storyboard);
 }
 
 export async function repairRawSceneHtml(
@@ -41,7 +49,7 @@ export async function repairRawSceneHtml(
   const raw = await client.completeText({
     messages: buildHtmlRepairMessages(sectionsOnly, errors),
     temperature: 0.2,
-    maxTokens: 4200,
+    maxTokens: 5200,
     jsonMode: false,
   });
 
@@ -58,4 +66,12 @@ export async function repairRawSceneHtml(
     }
   }
   return storyboard ? wrapScenesInShell(repaired, storyboard) : repaired;
+}
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
 }

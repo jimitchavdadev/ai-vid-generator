@@ -59,8 +59,20 @@ export function parseCliArgs(argv: string[]): CliParsedArgs {
     } else if (token === "--voice-provider" && next) {
       options.voiceProvider = next as VoiceProviderName;
       i++;
+    } else if (token === "--deliverables" && next) {
+      const items = next.split(/[|;\n]/).map((s) => s.trim()).filter(Boolean);
+      options.deliverables = [...(options.deliverables ?? []), ...items];
+      i++;
+    } else if (token === "--style" && next) {
+      options.styling = next;
+      i++;
+    } else if (token === "--tone" && next) {
+      options.tone = next;
+      i++;
     } else if (token === "--no-audio") {
       options.noAudio = true;
+    } else if (token === "--no-web-media") {
+      options.noWebMedia = true;
     } else if (token === "--plan-only") {
       options.planOnly = true;
     } else if (!token.startsWith("--")) {
@@ -89,13 +101,16 @@ Usage:
   bun run index.ts --from-html <path/to/scene.html> [options]
 
 Options:
-  --duration <sec>     Target video duration in seconds (default: AI-chosen ~10s)
+  --duration <sec>     Target video duration in sec (default: variable length to fit deliverables)
   --fps <num>          Frames per second (default: 30)
   --aspect <ratio>     16:9 | 9:16 | 1:1 (default: 16:9)
   --quality <tier>     2k | 1080p | 720p (default: 2k = 2560x1440 for 16:9)
   --size <WxH>         Explicit pixel dimensions, e.g. 2560x1440
   --format <ext>       mp4 | webm (default: mp4)
   --out <dir>          Custom output directory
+  --deliverables <str> Pipe/semicolon-separated required video sections or points
+  --style <str>        Requested visual styling, colors, or aesthetic medium
+  --tone <str>         Requested storytelling / narration tone
   --plan-only              Generate spec, story, audio & HTML without rendering video
   --voice-provider <name>  auto | edge | kokoro | orpheus | none (default: auto)
   --voice <id>             Voice name (e.g. en-US-AndrewNeural, af_heart, am_michael, troy)

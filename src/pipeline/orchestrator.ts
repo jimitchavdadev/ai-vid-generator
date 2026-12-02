@@ -1,10 +1,12 @@
 import path from "node:path";
 import type { EngineConfig } from "../config.ts";
 import { GroqClient } from "../llm/groqClient.ts";
+import { fetchMediaManifest } from "../media/mediaDownloader.ts";
 import { generateContactSheet } from "../render/contactSheet.ts";
 import { renderHtmlToVideo } from "../render/frameCapture.ts";
 import { runCrossCheckSelfHealLoop } from "../review/selfHealLoop.ts";
 import type { VideoOptions } from "../types/brief.ts";
+import type { MediaManifest } from "../types/media.ts";
 import type {
   PipelineArtifacts,
   PipelineResult,
@@ -33,22 +35,30 @@ export async function runVideoEngine(
   const artifacts: PipelineArtifacts = {
     outputDir,
     briefPath: path.join(outputDir, "01-brief.json"),
+    mediaManifestPath: path.join(outputDir, "02d-media-manifest.json"),
     scriptPath: path.join(outputDir, "02-story-script.json"),
     storyboardPath: path.join(outputDir, "03-storyboard.json"),
     htmlPath: path.join(outputDir, "04-scene.html"),
     reviewPath: path.join(outputDir, "05-review.json"),
   };
 
-  onProgress?.({ stage: "understand", message: "Analyzing requirements & visual spec..." });
+  onProgress?.({ stage: "understand", message: "Analyzing deliverables, styling & variable scope..." });
   const brief = await understandRequirements(client, userPrompt, options);
   await writeJsonFile(artifacts.briefPath, brief);
 
-  const targetSec = options.durationSec ?? brief.recommendedDurationSec ?? 10;
+  let mediaManifest: MediaManifest | undefined;
+  if (!options.noWebMedia) {
+    onProgress?.({ stage: "media", message: `Surfing open galleries for ${brief.deliverables.length} deliverables...` });
+    mediaManifest = await fetchMediaManifest(config, brief, outputDir);
+    await writeJsonFile(artifacts.mediaManifestPath!, mediaManifest);
+  }
+
+  const targetSec = options.durationSec ?? brief.recommendedDurationSec ?? 18;
   onProgress?.({
     stage: "script",
-    message: `Crafting causal storyline & voiceover script (${targetSec}s target)...`,
+    message: `Crafting ${brief.deliverables.length}-beat storyline (${targetSec}s target)...`,
   });
-  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec);
+  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec, mediaManifest);
   await writeJsonFile(artifacts.scriptPath, storyScript);
 
   const voiceProvider = options.noAudio
@@ -58,7 +68,7 @@ export async function runVideoEngine(
   if (voiceProvider !== "none") {
     onProgress?.({
       stage: "voice",
-      message: `Synthesizing modulated voiceover (${voiceProvider}) & locking timeline...`,
+      message: `Synthesizing modulated voiceover (${voiceProvider}) & BGM mix...`,
     });
     audioTimeline = await synthesizeSynchronizedNarration(
       config,
@@ -66,7 +76,8 @@ export async function runVideoEngine(
       outputDir,
       voiceProvider,
       options.voice,
-      options.durationSec
+      options.durationSec,
+      mediaManifest?.bgAudioPath
     );
     artifacts.audioPath = audioTimeline.masterAudioPath;
     await writeJsonFile(path.join(outputDir, "02c-audio-timeline.json"), audioTimeline);
@@ -88,9 +99,9 @@ export async function runVideoEngine(
 
   onProgress?.({
     stage: "build-html",
-    message: `Building HTML/Tailwind + GSAP + Lucide + MotionKit for ${storyboard.scenes.length} scenes...`,
+    message: `Building HTML/Tailwind + GSAP + Lucide + MotionKit + Web Media for ${storyboard.scenes.length} scenes...`,
   });
-  const rawHtml = await generateRawSceneHtml(client, brief, storyboard, storyScript);
+  const rawHtml = await generateRawSceneHtml(client, brief, storyboard, storyScript, mediaManifest);
 
   onProgress?.({
     stage: "validate",
@@ -156,6 +167,7 @@ export async function runVideoEngine(
   });
   return {
     brief,
+    mediaManifest,
     storyScript,
     audioTimeline,
     storyboard,

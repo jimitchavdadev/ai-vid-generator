@@ -1,28 +1,39 @@
 import type { ChatMessage } from "../llm/groqClient.ts";
 import { STORY_AND_COPY_SKILL_RULES } from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
+import type { MediaManifest } from "../types/media.ts";
 
 export function buildStoryScriptMessages(
   userPrompt: string,
   brief: BriefAnalysis,
-  totalDurationSec: number
+  totalDurationSec: number,
+  mediaManifest?: MediaManifest
 ): ChatMessage[] {
+  const count = Math.max(1, brief.deliverables.length);
+  const mediaHint = mediaManifest?.assets.length
+    ? `\nFetched Open Web Media (weave photo-showcase / broll-showcase into fitting beats):\n${JSON.stringify(
+        mediaManifest.assets
+          .filter((a) => a.kind !== "audio")
+          .map((a) => ({ id: a.id, kind: a.kind, title: a.title, relPath: a.localRelPath }))
+      )}`
+    : "";
+
   return [
     {
       role: "system",
-      content: `You are an Elite Video Story Architect & Voice Scriptwriter for narrated motion-graphics films (~${totalDurationSec}s).
+      content: `You are an Elite Video Story Architect & Voice Scriptwriter for variable-length narrated motion-graphics films (~${totalDurationSec}s).
 
 ${STORY_AND_COPY_SKILL_RULES}
 
 TASK:
 1. Sketch 3 genuinely different story angles (\`candidateConcepts\`).
 2. Pick the strongest angle (\`selectedConceptName\`) with ONE concrete \`workedExample\`.
-3. Write 3 or 4 causal \`beats\` with BOTH on-screen copy AND expressive spoken voiceover:
+3. Write EXACTLY ${count} causal \`beats\` — one dedicated beat covering EACH deliverable in \`Deliverables\` cleanly in order — matching requested tone (\`${brief.tone}\`) and styling (\`${brief.visualStyle}\`):
    - \`visualNarration\`: crisp 8–14 word on-screen story caption using punchy numeric digits (\`320ms\`, \`18ms\`, \`99.9%\`, never spelled-out number words).
    - \`spokenNarration\`: natural 10–18 word human voiceover line for that beat (use commas/em-dashes for pauses).
    - \`vocalMood\`: \`"hook-curious" | "urgent-conflict" | "confident-reveal" | "energetic-proof" | "warm-resolution"\`
    - \`modulation\`: \`{ "ratePct": -5..10, "pitchHz": -4..5, "orpheusTag": "[cheerful]"|"[dramatic]"|"[professionally]"|"[excited]"|"[calm]" }\`
-   - NEVER repeat the same \`visualArchetype\` twice in one film!
+   - NEVER repeat the same \`visualArchetype\` in two consecutive beats!
 
 Return ONLY valid JSON:
 {
@@ -30,7 +41,7 @@ Return ONLY valid JSON:
   "workedExample": "e.g. GET /v1/orders from New York hitting US-East origin",
   "selectedConceptName": "name of chosen concept",
   "candidateConcepts": [
-    { "name": "string", "device": "string", "hookLine": "string", "beatSummary": "hook -> conflict -> proof -> payoff" }
+    { "name": "string", "device": "string", "hookLine": "string", "beatSummary": "progression" }
   ],
   "beats": [
     {
@@ -39,14 +50,14 @@ Return ONLY valid JSON:
       "chapterTitle": "2-3 word chapter label",
       "headline": "3-6 punchy words (NO buzzwords)",
       "visualNarration": "8-14 word crisp on-screen story line",
-      "spokenNarration": "10-18 word natural human voiceover with natural phrasing",
+      "spokenNarration": "10-18 word natural human voiceover",
       "vocalMood": "hook-curious",
       "modulation": { "ratePct": 4, "pitchHz": 2, "orpheusTag": "[cheerful]" },
       "screenAction": "exact visual change happening on screen",
-      "visualArchetype": "network-topology" | "bar-chart" | "line-chart" | "code-terminal" | "radial-finale" | "comparison-split",
-      "concreteData": "exact metrics, labels, nodes, or code lines",
+      "visualArchetype": "network-topology" | "bar-chart" | "line-chart" | "code-terminal" | "radial-finale" | "comparison-split" | "photo-showcase" | "broll-showcase",
+      "concreteData": "exact metrics, labels, nodes, code lines, or media asset id",
       "causalTransition": "so... / instead... / which drops...",
-      "estimatedReadSec": 3.2
+      "estimatedReadSec": 3.5
     }
   ]
 }`,
@@ -58,7 +69,8 @@ Return ONLY valid JSON:
         coreMessage: brief.coreMessage,
         targetAudience: brief.targetAudience,
         tone: brief.tone,
-      })}`,
+        visualStyle: brief.visualStyle,
+      })}\nDeliverables (${count}):\n${JSON.stringify(brief.deliverables)}${mediaHint}`,
     },
   ];
 }
