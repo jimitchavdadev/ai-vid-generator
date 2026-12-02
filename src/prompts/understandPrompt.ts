@@ -26,7 +26,7 @@ Return ONLY valid JSON:
   "coreMessage": "1-2 sentence central takeaway",
   "targetAudience": "who this is for",
   "tone": "concrete editorial/product tone",
-  "visualStyle": "specific medium + surface rules tailored to the topic (not generic neon-on-black unless fitting)",
+  "visualStyle": "name one curated medium (Obsidian Glass Studio | Warm Editorial Paper | Precision Blueprint Grid | Emerald Fintech Slate) + concrete surface rules",
   "aspectRatio": "16:9" | "9:16" | "1:1",
   "recommendedDurationSec": number (6 to 20, default ~8-10),
   "colorPalette": {
