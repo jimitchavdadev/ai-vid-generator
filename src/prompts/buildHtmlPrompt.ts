@@ -42,7 +42,7 @@ DECLARATIVE MARKUP CONTRACT:
      \`<div class="w-full ${isVertical ? "max-w-xl" : "max-w-5xl"} flex flex-col gap-5">\`
        - **Header + Silent Story Narration** (\`flex flex-col items-start gap-2.5\`):
          - Eyebrow pill (use the scene's actual phase/beat label like \`01 · HOOK\`, \`02 · CONFLICT\`, \`03 · SOLUTION\`, \`04 · PROOF\` — NEVER literally write "CHAPTER"): \`<div data-enter="T" data-motion="fade" class="inline-flex items-center gap-2 self-start w-fit px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider" style="background:...;color:..."><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>01 · HOOK</span></div>\`
-         - Headline: \`<h1 data-reveal="mask-up" data-at="T" class="${isVertical ? "text-5xl" : "text-5xl"} font-extrabold mk-display">Concrete Headline</h1>\` (vary \`mask-up\` / \`blur-in\` / \`ink-sweep\`)
+         - Headline: \`<h1 data-reveal="mask-up" data-at="T" class="${isVertical ? "text-5xl" : "text-5xl"} font-extrabold mk-display">Concrete **Key** Headline</h1>\` (vary \`mask-up\` / \`blur-in\` / \`ink-sweep\`; optionally wrap 1 key word/number in \`**word**\`)
          - **Visual Narration Story Line** (REQUIRED — render the full \`narration\` sentence clearly so the story reads clearly without audio!):
            \`<p data-enter="T" data-motion="rise" data-role="narration" class="text-xl leading-snug opacity-90 max-w-4xl">Full 10-18 word story narration sentence here</p>\`
        - **Hero Centerpiece** (NEVER reuse the same \`data-mk\` archetype twice across scenes! Valid JSON in \`data-mk-props='...'\`):

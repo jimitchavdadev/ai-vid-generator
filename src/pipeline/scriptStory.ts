@@ -1,8 +1,10 @@
 import type { GroqClient } from "../llm/groqClient.ts";
 import { buildStoryScriptMessages } from "../prompts/storyScriptPrompt.ts";
+import { scrubStoryBeats } from "../skills/antiSlopFilter.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 import type { StoryBeat, StoryScript } from "../types/story.ts";
 import type { VocalMood } from "../types/voice.ts";
+import { logProgress } from "../utils/logger.ts";
 
 const ARCHETYPES: StoryBeat["visualArchetype"][] = [
   "bar-chart",
@@ -75,11 +77,19 @@ export async function createStoryAndScript(
     };
   });
 
+  const { beats: cleanBeats, scrubbedWords } = scrubStoryBeats(beats);
+  if (scrubbedWords.length > 0) {
+    logProgress({
+      stage: "script",
+      message: `Anti-slop filter cleaned: ${scrubbedWords.join(", ")}`,
+    });
+  }
+
   return {
     ...script,
     candidateConcepts: Array.isArray(script.candidateConcepts)
       ? script.candidateConcepts
       : [],
-    beats,
+    beats: cleanBeats,
   };
 }

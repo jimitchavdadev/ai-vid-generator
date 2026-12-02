@@ -22,12 +22,15 @@ const KitCore = (() => {
     }
     const raw = (el.textContent || "").trim();
     el.textContent = "";
+    const accentCol = (window.__STORYBOARD__ && window.__STORYBOARD__.palette && window.__STORYBOARD__.palette.primary) || "#38bdf8";
     const words = raw.split(/\\s+/).filter(Boolean).map((w) => {
+      const isHighlight = /^\\*\\*.+\\*\\*$/.test(w) || /^\\*\\*.+\\*\\*[.,!?:;]?$/.test(w);
+      const cleanWord = w.replace(/\\*\\*/g, "");
       const wrap = document.createElement("span");
       wrap.style.cssText = "display:inline-block;overflow:hidden;vertical-align:bottom;margin-right:0.25em;padding:0.04em 0.02em 0.1em 0.02em;";
       const inner = document.createElement("span");
-      inner.style.cssText = "display:inline-block;will-change:transform,opacity,filter;";
-      inner.textContent = w;
+      inner.style.cssText = \`display:inline-block;will-change:transform,opacity,filter;\${isHighlight ? "color:" + accentCol + ";" : ""}\`;
+      inner.textContent = cleanWord;
       wrap.appendChild(inner);
       el.appendChild(wrap);
       return inner;
