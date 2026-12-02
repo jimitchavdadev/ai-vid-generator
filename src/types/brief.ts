@@ -23,6 +23,7 @@ export interface VideoOptions {
   planOnly?: boolean;
   noAudio?: boolean;
   noWebMedia?: boolean;
+  noResearch?: boolean;
   voiceProvider?: VoiceProviderName;
   voice?: string;
   deliverables?: string[];

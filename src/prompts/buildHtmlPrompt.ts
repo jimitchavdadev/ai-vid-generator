@@ -19,11 +19,13 @@ export function buildHtmlMessages(
     name: s.name,
     startSec: s.startSec,
     endSec: s.endSec,
+    purpose: s.purpose,
     objects: s.objects.map((o) => ({
       id: o.id,
       type: o.type,
       role: o.role,
       content: o.content,
+      layoutHint: o.layoutHint,
       enterAtSec: o.motion.enterAtSec,
     })),
   }));
@@ -35,37 +37,36 @@ export function buildHtmlMessages(
   return [
     {
       role: "system",
-      content: `Build ONLY the HTML \`<section id="scene-N" class="scene">\` blocks for a 2K YouTube-grade motion video matching medium \`${brief.visualStyle}\` and tone \`${brief.tone}\`.
+      content: `Build ONLY the HTML \`<section id="scene-N" class="scene">\` blocks (and optional single custom animation \`<script>\`) for a bespoke 2K motion video matching \`${brief.visualStyle}\` and tone \`${brief.tone}\`.
 
 ${HYPERFRAMES_MOTION_RULES}
 
-DECLARATIVE MARKUP CONTRACT:
-1. For EVERY scene in \`Scenes\`, emit:
-   \`<section id="scene-N" class="scene"><div class="scene-camera">\`
-     \`<div class="w-full ${isVertical ? "max-w-xl" : "max-w-5xl"} flex flex-col gap-5">\`
-       - Eyebrow pill (\`inline-flex items-center gap-2 self-start w-fit px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider\`): e.g. \`01 · HOOK\`.
-       - Headline: \`<h1 data-reveal="mask-up" data-at="T" class="text-5xl font-extrabold mk-display">Concrete **Key** Headline</h1>\` (vary \`mask-up\` / \`blur-in\` / \`ink-sweep\`).
-       - Narration: \`<p data-enter="T" data-motion="rise" data-role="narration" class="text-xl leading-snug opacity-90 max-w-4xl">Full story sentence</p>\`
-       - **Hero Centerpiece** (NEVER repeat the same \`data-mk\` on adjacent scenes! Valid JSON in \`data-mk-props='...'\`):
-         - Photo showcase (when \`image\` assets exist below): \`<div data-mk="photo" data-enter="T" data-mk-props='{"src":"./media/img-1.jpg","caption":"...","source":"Openverse","accent":"${storyboard.palette.primary}"}'></div>\`
-         - Video B-roll showcase (when \`video\` \`frames\` exist below): \`<div data-mk="broll" data-enter="T" data-mk-props='{"frames":["./media/clips/clip-1/f_0001.jpg",...],"caption":"...","source":"Archive","accent":"${storyboard.palette.primary}"}'></div>\`
-         - Line chart: \`<svg data-mk="line" data-enter="T" viewBox="0 0 680 270" class="w-full h-[240px] ${cardSurface} rounded-2xl p-4" data-mk-props='{"values":[...],"labels":[...],"color":"${storyboard.palette.primary}","accent":"${storyboard.palette.accent}"}'></svg>\`
-         - Bar chart (renders its own card — DO NOT wrap in outer .mk-glass): \`<div data-mk="bars" data-enter="T" data-mk-props='{"items":[{"label":"...","value":320,"display":"320 ms","color":"${storyboard.palette.accent}"}]}'></div>\`
-         - Network diagram: \`<svg data-mk="network" data-enter="T" viewBox="0 0 960 280" class="w-full h-[230px] ${cardSurface} rounded-2xl p-3" data-mk-props='{"nodes":[{"id":"u","x":140,"y":145,"label":"User","tag":"1"},{"id":"e","x":480,"y":145,"label":"Edge","tag":"2","highlight":true},{"id":"o","x":820,"y":145,"label":"Origin","tag":"3"}],"edges":[{"from":"u","to":"e"},{"from":"e","to":"o"}],"color":"${storyboard.palette.primary}","accent":"${storyboard.palette.accent}"}'></svg>\`
-         - Radial gauge: \`<div class="${cardSurface} rounded-2xl p-5 flex items-center justify-center"><svg data-mk="gauge" data-enter="T" viewBox="0 0 220 220" class="w-48 h-48" data-mk-props='{"value":99.9,"max":100,"unit":"%","label":"SCORE","color":"${storyboard.palette.primary}"}'></svg></div>\`
-         - Code terminal: \`<div data-mk="terminal" data-enter="T" class="w-full" data-mk-props='{"title":"app.ts","lines":[{"text":"$ cmd","color":"#34d399"}]}'></div>\`
-         - Comparison split (renders its own 2-card grid — DO NOT wrap in outer .mk-glass): \`<div data-mk="comparison" data-enter="T" class="w-full" data-mk-props='{"before":{"title":"Before","metric":"320 ms","detail":"...","items":["..."]},"after":{"title":"After","metric":"18 ms","detail":"...","items":["..."]},"delta":"...","color":"${storyboard.palette.primary}","accent":"${storyboard.palette.accent}"}'></div>\`
-         - **3D WebGL Showcase** (use on at least 1 scene, full or inside \`grid grid-cols-12 gap-5\`): \`<div class="${cardSurface} rounded-2xl p-3 flex items-center justify-center"><canvas data-mk-3d="globe|cubes|core|pillars" data-enter="T" width="420" height="240" class="w-full h-[230px]" data-mk-props='{"color":"${storyboard.palette.primary}","accent":"${storyboard.palette.secondary}"}'></canvas></div>\`
-       - **Balanced Evidence Strip** (\`grid ${isVertical ? "grid-cols-1" : "grid-cols-3"} gap-4\` with 3 matching cards using \`${cardSurface} rounded-xl p-4 flex items-center gap-3\` and Lucide \`<i data-lucide="..." class="w-5 h-5"></i>\`).
-     \`</div>\`
-   \`</div></section>\`
+YOU HAVE COMPLETE CREATIVE FREEDOM OVER LAYOUT, UI & VISUAL ART:
+- Every \`<section id="scene-N" class="scene"><div class="scene-camera">...</div></section>\` MUST fit comfortably inside ${width}x${height} (${isVertical ? "vertical portrait composition" : "widescreen 16:9 composition"}).
+- NEVER repeat a cookie-cutter formula across scenes! Invent distinct visual designs suited to each beat:
+  e.g. asymmetric magazine spreads, bento grids (\`grid-cols-12\`), interactive SaaS/cloud/browser UI mockups, oversized kinetic stat typography, hand-crafted inline \`<svg viewBox="...">\` architecture/sequence diagrams with glowing animated paths, editorial quotes + side metrics, floating HUD telemetry overlays over 3D scenes, or mixed split compositions.
+- Optional Runtime Tools Available in Host Shell (use any mix cleanly — none are mandatory!):
+  - **Tailwind CSS** utilities + palette hexes + surface classes \`${cardSurface}\`, \`mk-display\`, \`mk-glass\`, \`mk-card-light\`.
+  - **Lucide icons**: \`<i data-lucide="shield|zap|globe|server|..." class="w-5 h-5"></i>\`.
+  - **Declarative Motion Hooks**:
+    - \`data-enter="T"\` (\`data-motion="rise|pop|slide-left|slide-right|fade"\`) at scene-local/global seconds \`T\`.
+    - \`data-reveal="mask-up|blur-in|ink-sweep"\` \`data-at="T"\` (optionally wrap key word in \`**word**\`).
+  - **Optional Built-in Widgets** (valid JSON inside \`data-mk-props='...'\`):
+    - \`data-mk="photo"\` (\`{"src":"./media/...","caption":"...","source":"...","accent":"..."}\`)
+    - \`data-mk="broll"\` (\`{"frames":["./media/clips/..."],"caption":"...","source":"...","accent":"..."}\`)
+    - \`data-mk="line|bars|gauge|network|terminal|comparison"\`
+    - \`<canvas data-mk-3d="globe|cubes|core|pillars" width="460" height="280" data-enter="T" data-mk-props='{"color":"...","accent":"..."}'></canvas>\`
+  - **Custom Animation Hook**: If you include custom animated SVG strokes, counters, or HTML elements, optionally append ONE inline \`<script>\` defining \`window.renderCustom = (t, frame, total) => { ... }\` driven purely by \`t\` via \`window.ME\` (\`ME.progress(t, start, end)\`, \`ME.lerp(a, b, p)\`, \`ME.drawSvg(svgOrPath, p)\`, \`ME.countUp(t, s, e, from, to, decimals)\`).
 
-2. MANDATORY WEB MEDIA INTEGRATION: If \`Available Local Web Gallery Assets\` lists any \`image\` or \`video\` (\`frames\`) entries below, AT LEAST ONE scene MUST include \`<div data-mk="photo" ...>\` using the exact local \`./media/img-...\` path (paired cleanly inside \`grid grid-cols-12 gap-5\` with charts/3D or standalone!), and when \`frames\` exist AT LEAST ONE scene MUST include \`<div data-mk="broll" ...>\`!
-3. STRICT RULES: NO \`<audio>\`, \`<video>\`, external \`http://\` image URLs, or \`<script>\` stubs. Use ONLY local \`./media/...\` paths listed below for photos/broll. Output ONLY \`<section>...</section>\` HTML blocks!`,
+SAFETY CONSTRAINTS ONLY:
+- Include ALL requested \`id="scene-N"\` blocks cleanly without sibling overlaps or elements overflowing stage bounds.
+- Every inline \`<svg>\` MUST specify explicit \`viewBox="..."\` and non-empty vector children.
+- NEVER use \`<audio>\`, \`<video>\`, \`requestAnimationFrame\`, or external \`https://\` image URLs (use only local \`./media/...\` assets if listed below).
+- Output ONLY the \`<section>...</section>\` HTML blocks (and optional inline \`<script>\` if using \`renderCustom\`).`,
     },
     {
       role: "user",
-      content: `Canvas: ${width}x${height}. Palette: ${JSON.stringify(storyboard.palette)}.${storyScript ? ` Worked Example: ${storyScript.workedExample}.` : ""} Brief: ${brief.title}.${mediaHint}\nScenes (${compactScenes.length}):\n${JSON.stringify(compactScenes)}`,
+      content: `Canvas: ${width}x${height}. Palette: ${JSON.stringify(storyboard.palette)}.${storyScript ? ` Core Spine: ${storyScript.workedExample}.` : ""} Brief: ${brief.title}.${mediaHint}\nScenes (${compactScenes.length}):\n${JSON.stringify(compactScenes)}`,
     },
   ];
 }
@@ -75,7 +76,7 @@ export function buildHtmlRepairMessages(brokenHtml: string, errors: string[]): C
     {
       role: "system",
       content:
-        "Fix ALL P0/P1 findings in `<section>` blocks. Keep ALL `<section id=\"scene-N\">` blocks, keep full `data-role=\"narration\"` sentences, valid JSON in `data-mk-props`, `inline-flex w-fit` eyebrows, explicit `viewBox` on `<svg>`, and balanced 3-card strips. Output ONLY `<section>...</section>` blocks.",
+        "Fix ONLY the technical layout/DOM findings below while preserving the bespoke visual design. Keep ALL `<section id=\"scene-N\">` blocks, valid JSON in any `data-mk-props`, explicit `viewBox` on `<svg>`, `inline-flex w-fit` pills, zero sibling overlap, and elements inside stage bounds. Output ONLY `<section>...</section>` blocks (plus optional existing `<script>`).",
     },
     { role: "user", content: `Findings:\n${errors.join("\n")}\n\nSections:\n${brokenHtml}` },
   ];
@@ -90,7 +91,7 @@ function formatMediaHint(manifest?: MediaManifest): string {
     src: a.localRelPath,
     frames: a.frameRelPaths,
   }));
-  return visual.length ? `\nAvailable Local Web Gallery Assets (use exact src/frames JSON!):\n${JSON.stringify(visual)}` : "";
+  return visual.length ? `\nAvailable Local Web Assets (usable via ./media/... in <img src> or data-mk="photo|broll"):\n${JSON.stringify(visual)}` : "";
 }
 
 function isLightHex(hex: string): boolean {

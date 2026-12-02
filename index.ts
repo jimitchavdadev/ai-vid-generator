@@ -28,7 +28,7 @@ async function main(): Promise<void> {
       parsed.options.width,
       parsed.options.height
     );
-    const fps = parsed.options.fps ?? 30;
+    const fps = parsed.options.fps ?? 60;
     const duration = parsed.options.durationSec ?? 8;
     const format = parsed.options.format ?? "mp4";
     const outVideo = path.join(path.dirname(absHtml), `rendered.${format}`);
@@ -58,6 +58,9 @@ async function main(): Promise<void> {
   );
 
   console.log("\n=== Artifacts ===");
+  if (result.artifacts.researchPath) {
+    console.log("Research:    ", result.artifacts.researchPath, `(${result.research?.sources.length ?? 0} articles)`);
+  }
   console.log("Brief:       ", result.artifacts.briefPath);
   if (result.artifacts.mediaManifestPath) {
     console.log("WebMedia:    ", result.artifacts.mediaManifestPath, `(${result.mediaManifest?.assets.length ?? 0} fetched)`);

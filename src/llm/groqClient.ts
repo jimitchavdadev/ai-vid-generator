@@ -1,9 +1,27 @@
 import type { EngineConfig } from "../config.ts";
 import { parseJsonResponse } from "./jsonParser.ts";
 
+export interface ToolCallItem {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+}
+
+export interface ToolDefinition {
+  type: "function";
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
 export interface ChatMessage {
-  role: "system" | "user" | "assistant";
-  content: string;
+  role: "system" | "user" | "assistant" | "tool";
+  content: string | null;
+  tool_calls?: ToolCallItem[];
+  tool_call_id?: string;
+  name?: string;
 }
 
 export interface CompletionOptions {
@@ -11,11 +29,17 @@ export interface CompletionOptions {
   temperature?: number;
   maxTokens?: number;
   jsonMode?: boolean;
+  tools?: ToolDefinition[];
   retries?: number;
 }
 
+export interface TurnResult {
+  content: string | null;
+  toolCalls: ToolCallItem[];
+}
+
 interface GroqResponse {
-  choices?: Array<{ message?: { content?: string } }>;
+  choices?: Array<{ message?: { content?: string | null; tool_calls?: ToolCallItem[] } }>;
 }
 
 export class GroqClient {
@@ -27,9 +51,9 @@ export class GroqClient {
     return [this.config.groqModel, ...this.config.groqFallbackModels];
   }
 
-  async completeText(options: CompletionOptions): Promise<string> {
+  async completeTurn(options: CompletionOptions): Promise<TurnResult> {
     const models = this.getModels();
-    let startIdx = Math.max(0, this.activeModelIdx);
+    const startIdx = Math.max(0, this.activeModelIdx);
     const retries = options.retries ?? 3;
     let currentOptions = { ...options };
     let lastError: unknown;
@@ -38,9 +62,9 @@ export class GroqClient {
       const model = models[mIdx]!;
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
-          const text = await this.sendRequest(model, currentOptions);
+          const turn = await this.sendRequest(model, currentOptions);
           this.activeModelIdx = mIdx;
-          return text;
+          return turn;
         } catch (err) {
           lastError = err;
           if (err instanceof RateOrApiError) {
@@ -61,6 +85,12 @@ export class GroqClient {
     throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
+  async completeText(options: CompletionOptions): Promise<string> {
+    const turn = await this.completeTurn(options);
+    if (!turn.content) throw new Error("Groq API returned empty text content.");
+    return turn.content;
+  }
+
   async completeJson<T>(options: CompletionOptions): Promise<T> {
     const raw = await this.completeText({
       ...options,
@@ -69,7 +99,7 @@ export class GroqClient {
     return parseJsonResponse<T>(raw);
   }
 
-  private async sendRequest(model: string, options: CompletionOptions): Promise<string> {
+  private async sendRequest(model: string, options: CompletionOptions): Promise<TurnResult> {
     const url = `${this.config.groqBaseUrl}/chat/completions`;
     const body: Record<string, unknown> = {
       model,
@@ -77,10 +107,11 @@ export class GroqClient {
       temperature: options.temperature ?? 0.4,
       max_tokens: options.maxTokens ?? 4800,
     };
-    if (model.includes("gpt-oss")) {
-      body.reasoning_effort = "low";
-    }
-    if (options.jsonMode) {
+    if (model.includes("gpt-oss")) body.reasoning_effort = "low";
+    if (options.tools?.length) {
+      body.tools = options.tools;
+      body.tool_choice = "auto";
+    } else if (options.jsonMode) {
       body.response_format = { type: "json_object" };
     }
 
@@ -105,11 +136,13 @@ export class GroqClient {
     }
 
     const data = (await res.json()) as GroqResponse;
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) {
+    const msg = data.choices?.[0]?.message;
+    const toolCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+    const content = msg?.content ?? null;
+    if (!content && toolCalls.length === 0) {
       throw new Error("Groq API returned empty completion content.");
     }
-    return content;
+    return { content, toolCalls };
   }
 }
 

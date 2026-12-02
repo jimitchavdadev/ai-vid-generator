@@ -4,9 +4,11 @@ import { GroqClient } from "../llm/groqClient.ts";
 import { fetchMediaManifest } from "../media/mediaDownloader.ts";
 import { generateContactSheet } from "../render/contactSheet.ts";
 import { renderHtmlToVideo } from "../render/frameCapture.ts";
+import { researchTopicOnWeb } from "../research/webResearcher.ts";
 import { runCrossCheckSelfHealLoop } from "../review/selfHealLoop.ts";
 import type { VideoOptions } from "../types/brief.ts";
 import type { MediaManifest } from "../types/media.ts";
+import type { ResearchBrief } from "../types/research.ts";
 import type {
   PipelineArtifacts,
   PipelineResult,
@@ -34,6 +36,7 @@ export async function runVideoEngine(
 
   const artifacts: PipelineArtifacts = {
     outputDir,
+    researchPath: path.join(outputDir, "00-research.json"),
     briefPath: path.join(outputDir, "01-brief.json"),
     mediaManifestPath: path.join(outputDir, "02d-media-manifest.json"),
     scriptPath: path.join(outputDir, "02-story-script.json"),
@@ -42,8 +45,15 @@ export async function runVideoEngine(
     reviewPath: path.join(outputDir, "05-review.json"),
   };
 
+  let research: ResearchBrief | undefined;
+  if (!options.noResearch) {
+    onProgress?.({ stage: "research", message: "Starting autonomous Web Research agent..." });
+    research = await researchTopicOnWeb(client, userPrompt, onProgress);
+    await writeJsonFile(artifacts.researchPath!, research);
+  }
+
   onProgress?.({ stage: "understand", message: "Analyzing deliverables, styling & variable scope..." });
-  const brief = await understandRequirements(client, userPrompt, options);
+  const brief = await understandRequirements(client, userPrompt, options, research);
   await writeJsonFile(artifacts.briefPath, brief);
 
   let mediaManifest: MediaManifest | undefined;
@@ -58,7 +68,7 @@ export async function runVideoEngine(
     stage: "script",
     message: `Crafting ${brief.deliverables.length}-beat storyline (${targetSec}s target)...`,
   });
-  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec, mediaManifest);
+  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec, mediaManifest, research);
   await writeJsonFile(artifacts.scriptPath, storyScript);
 
   const voiceProvider = options.noAudio
@@ -93,7 +103,8 @@ export async function runVideoEngine(
     brief,
     storyScript,
     options,
-    audioTimeline
+    audioTimeline,
+    research
   );
   await writeJsonFile(artifacts.storyboardPath, storyboard);
 
@@ -166,6 +177,7 @@ export async function runVideoEngine(
     progress: 1,
   });
   return {
+    research,
     brief,
     mediaManifest,
     storyScript,

@@ -24,15 +24,7 @@ export interface StoryBeat {
   vocalMood: VocalMood;
   modulation: VoiceModulation;
   screenAction: string;
-  visualArchetype:
-    | "comparison-split"
-    | "network-topology"
-    | "line-chart"
-    | "bar-chart"
-    | "code-terminal"
-    | "radial-finale"
-    | "photo-showcase"
-    | "broll-showcase";
+  visualArchetype: string;
   concreteData: string;
   causalTransition: string;
   estimatedReadSec: number;

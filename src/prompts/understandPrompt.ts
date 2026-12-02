@@ -1,10 +1,12 @@
 import type { ChatMessage } from "../llm/groqClient.ts";
 import { HYPERFRAMES_SPEC_RULES } from "../skills/productionRules.ts";
 import type { VideoOptions } from "../types/brief.ts";
+import type { ResearchBrief } from "../types/research.ts";
 
 export function buildUnderstandMessages(
   userPrompt: string,
-  options: VideoOptions
+  options: VideoOptions,
+  research?: ResearchBrief
 ): ChatMessage[] {
   const hints: string[] = [];
   if (options.aspectRatio) hints.push(`Preferred aspectRatio: ${options.aspectRatio}`);
@@ -17,6 +19,9 @@ export function buildUnderstandMessages(
   if (options.width && options.height) {
     hints.push(`Explicit dimensions: ${options.width}x${options.height}`);
   }
+  const researchContext = research?.keyFacts.length
+    ? `\nAgentic Web Research Findings:\n- ${[...research.keyFacts, ...research.statsAndMetrics, ...(research.recommendedAngles ?? [])].join("\n- ")}`
+    : "";
 
   return [
     {
@@ -26,17 +31,17 @@ export function buildUnderstandMessages(
 ${HYPERFRAMES_SPEC_RULES}
 
 DELIVERABLE & VARIABLE-LENGTH RULES:
-1. Identify EVERY requested deliverable, section, comparison, metric, or takeaway from the user prompt and explicit list (` + "`deliverables`" + `). Do NOT drop or merge distinct user deliverables; output between 3 and 10 focused deliverables (` + "`<= 10`" + `).
+1. Identify EVERY requested deliverable, section, comparison, metric, or takeaway from explicit user items (` + "`deliverables`" + ` or numbered points, up to 10). When the prompt is open-ended without an enumerated list, synthesize 4 to 5 sharp high-impact deliverables covering Problem -> Mechanism -> Setup/Proof -> Impact!
 2. Recommend ` + "`recommendedDurationSec`" + ` proportionally to cover ALL deliverables comfortably (~6.5s per deliverable when narrated, ~4s per deliverable when silent — e.g. 18s–75s variable length).
-3. Choose palette, visual medium (` + "`visualStyle`" + `), and tone strictly honoring user styling/tone directions (or pick the sharpest domain-authentic curated medium when unspecified).
+3. Invent an original, domain-authentic palette, typography mood, \`visualStyle\`, and \`tone\` fitting user styling/tone directions (or pick whatever bold creative visual direction best suits the subject — dark HUD, crisp warm editorial light, technical schematic, glass bento studio, etc.).
 
 Return ONLY valid JSON:
 {
   "title": "short catchy title",
   "coreMessage": "1-2 sentence central takeaway",
   "targetAudience": "who this is for",
-  "tone": "concrete editorial/vocal tone matching request",
-  "visualStyle": "name one curated or custom styling medium + concrete color/surface/contrast rules",
+  "tone": "authentic editorial/vocal tone matching topic",
+  "visualStyle": "freeform bespoke aesthetic direction + color, surface & typographic mood",
   "aspectRatio": "16:9" | "9:16" | "1:1",
   "recommendedDurationSec": number,
   "colorPalette": {
@@ -53,14 +58,14 @@ Return ONLY valid JSON:
     "bodyFont": "system-ui, -apple-system, sans-serif",
     "monoFont": "ui-monospace, SFMono-Regular, Menlo, monospace"
   },
-  "keyVisualMetaphors": ["concrete charts, topologies, comparison cards, code terminals, 3D rigs, or gauges"],
-  "storyArcSummary": "full progression covering every deliverable cleanly",
+  "keyVisualMetaphors": ["freeform visual ideas, bespoke diagrams, interactive UI mockups, data visuals, or WebGL metaphors"],
+  "storyArcSummary": "full narrative arc covering every deliverable cleanly",
   "deliverables": [
     {
       "id": "deliv-1",
       "title": "2-5 word section title",
-      "detail": "concrete requirement, numbers, or point this beat must deliver",
-      "preferredVisual": "network-topology | bar-chart | line-chart | code-terminal | comparison-split | radial-finale"
+      "detail": "concrete requirement, verified metrics, or story beat this section delivers",
+      "preferredVisual": "freeform creative visual concept for this scene"
     }
   ]
 }`,
@@ -70,6 +75,7 @@ Return ONLY valid JSON:
       content: [
         `User Request:\n${userPrompt}`,
         hints.length ? `\nUser Directives & Deliverables:\n${hints.join("\n")}` : "",
+        researchContext,
       ]
         .filter(Boolean)
         .join("\n"),

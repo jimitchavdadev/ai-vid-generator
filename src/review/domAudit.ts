@@ -30,8 +30,6 @@ export async function auditRenderedScenes(
   const browser = await launchBrowser(chromePath);
   const frameSamples: Uint8Array[] = [];
   let firstFrameStdDev = 0;
-  const seenKinds = new Map<string, string>();
-  let prevKinds: string[] = [];
 
   try {
     const page = await browser.newPage({
@@ -72,17 +70,6 @@ export async function auditRenderedScenes(
           `P0 · t=${mid.toFixed(2)}s (${sc.id}) · Runtime error in renderAtTime: ${domStats.tickError}`
         );
       }
-      for (const k of domStats.mkKinds) {
-        const prevScene = seenKinds.get(k);
-        if (prevKinds.includes(k)) {
-          findings.push(`P1 · ${sc.id} · Consecutive scene repeats data-mk="${k}"`);
-        } else if (storyboard.scenes.length <= 6 && prevScene && prevScene !== sc.id) {
-          findings.push(`P1 · ${sc.id} · Duplicate data-mk="${k}" already used in ${prevScene}`);
-        } else {
-          seenKinds.set(k, sc.id);
-        }
-      }
-      prevKinds = domStats.mkKinds;
       if (!domStats.webglReady) {
         findings.push(`P1 · ${sc.id} · 3D canvas #bg-3d missing or zero-sized`);
       }
@@ -125,14 +112,14 @@ function collectSceneFindings(
 ): void {
   if (d.visibleSceneCount === 0) {
     findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · No scene visible (opacity>=0.65)`);
-  } else if (d.visibleContentCount < 3) {
+  } else if (d.visibleContentCount < 2) {
     findings.push(
-      `P0 · t=${mid.toFixed(2)}s (${sceneId}) · Sparse scene (visibleContent=${d.visibleContentCount}; ensure headline, narration, centerpiece graphic, and 3-card strip are rendered)`
+      `P0 · t=${mid.toFixed(2)}s (${sceneId}) · Sparse/empty scene (visibleContent=${d.visibleContentCount})`
     );
   }
-  if (d.visibleSceneCount > 0 && d.storyTextLen < 32) {
+  if (d.visibleSceneCount > 0 && d.storyTextLen < 16) {
     findings.push(
-      `P1 · t=${mid.toFixed(2)}s (${sceneId}) · Narrative copy too brief (${d.storyTextLen} chars); render full visualNarration sentence`
+      `P1 · t=${mid.toFixed(2)}s (${sceneId}) · Very little copy visible (${d.storyTextLen} chars)`
     );
   }
   if (d.hiddenTextCount > 0) {

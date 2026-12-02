@@ -6,16 +6,18 @@ import type {
   DeliverableSpec,
   VideoOptions,
 } from "../types/brief.ts";
+import type { ResearchBrief } from "../types/research.ts";
 
 const VALID_RATIOS: AspectRatio[] = ["16:9", "9:16", "1:1"];
 
 export async function understandRequirements(
   client: GroqClient,
   userPrompt: string,
-  options: VideoOptions
+  options: VideoOptions,
+  research?: ResearchBrief
 ): Promise<BriefAnalysis> {
   const brief = await client.completeJson<BriefAnalysis>({
-    messages: buildUnderstandMessages(userPrompt, options),
+    messages: buildUnderstandMessages(userPrompt, options, research),
     temperature: 0.35,
     maxTokens: 1600,
   });
