@@ -3,7 +3,7 @@ import path from "node:path";
 import { MsEdgeTTS, OUTPUT_FORMAT, ProsodyOptions } from "msedge-tts";
 import type { EngineConfig } from "../config.ts";
 import type { StoryBeat } from "../types/story.ts";
-import type { VoiceProviderName } from "../types/voice.ts";
+import type { VoiceProviderName, WordTiming } from "../types/voice.ts";
 import { ensureDir } from "../utils/files.ts";
 import {
   formatEdgePitch,
@@ -13,11 +13,13 @@ import {
   resolveBeatModulation,
   toKokoroSpeed,
 } from "./prosodyMapper.ts";
+import { parseEdgeMetadataChunks } from "./wordTiming.ts";
 
 export interface SynthBeatResult {
   filePath: string;
   providerUsed: "edge" | "kokoro" | "orpheus";
   voiceUsed: string;
+  wordTimings?: WordTiming[];
 }
 
 let cachedKokoro: Awaited<ReturnType<typeof loadKokoro>> | null = null;
@@ -63,8 +65,14 @@ export async function synthesizeBeatClip(
       }
       if (provider === "edge") {
         const out = path.join(clipDir, `${beat.id}.mp3`);
-        await synthEdge(text, voice, formatEdgeRate(mod.ratePct), formatEdgePitch(mod.pitchHz), out);
-        return { filePath: out, providerUsed: "edge", voiceUsed: voice };
+        const wordTimings = await synthEdge(
+          text,
+          voice,
+          formatEdgeRate(mod.ratePct),
+          formatEdgePitch(mod.pitchHz),
+          out
+        );
+        return { filePath: out, providerUsed: "edge", voiceUsed: voice, wordTimings };
       }
       const out = path.join(clipDir, `${beat.id}.wav`);
       await synthKokoro(text, voice, toKokoroSpeed(mod.ratePct), out);
@@ -82,16 +90,28 @@ async function synthEdge(
   rate: string,
   pitch: string,
   outPath: string
-): Promise<void> {
+): Promise<WordTiming[]> {
   const tts = new MsEdgeTTS();
-  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, {
+    wordBoundaryEnabled: true,
+  });
   const opts = new ProsodyOptions();
   opts.rate = rate;
   opts.pitch = pitch;
-  const { audioStream } = tts.toStream(text, opts);
+  const { audioStream, metadataStream } = tts.toStream(text, opts);
   const chunks: Buffer[] = [];
-  for await (const c of audioStream) chunks.push(Buffer.from(c));
+  const metaChunks: Buffer[] = [];
+  await Promise.all([
+    (async () => {
+      for await (const c of audioStream) chunks.push(Buffer.from(c));
+    })(),
+    (async () => {
+      if (!metadataStream) return;
+      for await (const m of metadataStream) metaChunks.push(Buffer.from(m));
+    })(),
+  ]);
   await fs.writeFile(outPath, Buffer.concat(chunks));
+  return parseEdgeMetadataChunks(metaChunks);
 }
 
 async function synthKokoro(

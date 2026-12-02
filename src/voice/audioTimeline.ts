@@ -7,6 +7,7 @@ import type {
   VoiceProviderName,
 } from "../types/voice.ts";
 import { synthesizeBeatClip } from "./providers.ts";
+import { resolveBeatWordTimings } from "./wordTiming.ts";
 
 export async function synthesizeSynchronizedNarration(
   config: EngineConfig,
@@ -39,6 +40,14 @@ export async function synthesizeSynchronizedNarration(
     const sceneEndSec = round2(audioEndSec + tailPadSec);
     cursor = sceneEndSec;
 
+    const text = (beat.spokenNarration || beat.visualNarration || beat.headline).trim();
+    const { wordTimings, anchorSec } = resolveBeatWordTimings(
+      res.wordTimings,
+      text,
+      clipDurationSec,
+      audioStartSec
+    );
+
     clips.push({
       beatId: beat.id,
       providerUsed: res.providerUsed,
@@ -49,6 +58,8 @@ export async function synthesizeSynchronizedNarration(
       audioStartSec,
       audioEndSec,
       sceneEndSec,
+      anchorSec,
+      wordTimings,
     });
   }
 
@@ -129,7 +140,7 @@ async function mixMasterNarrationWav(
 
   const filterComplex = [
     ...filters,
-    `${mixLabels.join("")}amix=inputs=${clips.length}:duration=longest:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad=whole_dur=${totalDurationSec.toFixed(3)}[out]`,
+    `${mixLabels.join("")}amix=inputs=${clips.length}:duration=longest:normalize=0,highpass=f=80,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=120,loudnorm=I=-16:TP=-1.0:LRA=11,apad=whole_dur=${totalDurationSec.toFixed(3)}[out]`,
   ].join(";");
 
   const proc = Bun.spawn(

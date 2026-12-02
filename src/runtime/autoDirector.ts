@@ -69,8 +69,11 @@ const AutoDirector = (() => {
           const cfg = safeParse(el.getAttribute("data-mk-props"));
           const rawEnter = Number(el.getAttribute("data-enter"));
           const startAt = clampToScene(rawEnter, sc, 0.25);
-          const dur = Math.max(0.6, sc.endSec - startAt - 0.3);
-          const p = ME.progress(t, startAt, startAt + Math.min(1.5, dur), "easeOutCubic");
+          const fallbackEnd = startAt + Math.min(1.5, Math.max(0.6, sc.endSec - startAt - 0.3));
+          const anchorEnd = Number.isFinite(sc.audioAnchorSec) && sc.audioAnchorSec > startAt + 0.45
+            ? Math.min(sc.endSec - 0.35, sc.audioAnchorSec + 0.35)
+            : fallbackEnd;
+          const p = ME.progress(t, startAt, anchorEnd, "easeOutCubic");
           const loopP = ((t - sc.startSec) * 0.45) % 1;
           if (kind === "line") MK.renderLineChart(el, { color: accent, ...cfg, progress: p });
           else if (kind === "bars") MK.renderBarChart(el, { ...cfg, progress: p });

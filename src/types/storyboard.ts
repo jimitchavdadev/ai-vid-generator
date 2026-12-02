@@ -55,6 +55,9 @@ export interface StoryScene {
   name: string;
   startSec: number;
   endSec: number;
+  audioStartSec?: number;
+  audioEndSec?: number;
+  audioAnchorSec?: number;
   purpose: string;
   backgroundStyle: string;
   transitionIn: TransitionType;
