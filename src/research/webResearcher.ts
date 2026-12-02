@@ -84,9 +84,20 @@ Workflow:
         if (match) match.excerpt = excerpt;
         observation = excerpt;
       } else if (tc.function.name === "submit_research") {
-        agentTrace.push(`step-${step}: submit_research(${(args.keyFacts as string[] | undefined)?.length ?? 0} facts)`);
-        submitted = args as typeof submitted;
-        observation = "Research brief recorded.";
+        const cand = args as typeof submitted;
+        const issues: string[] = [];
+        if (sources.length < 2) issues.push("Run search_web/search_news so >= 2 sources are collected.");
+        if (!cand?.keyFacts?.length || cand.keyFacts.length < 3) issues.push("Provide >= 3 grounded keyFacts.");
+        if (JSON.stringify(cand).toLowerCase().includes("example.com")) issues.push("Remove example.com placeholders.");
+        if (issues.length > 0 && step < maxSteps) {
+          agentTrace.push(`step-${step}: self-heal(${issues[0]})`);
+          onProgress?.({ stage: "research", message: `Research Agent self-correcting: ${issues[0]}` });
+          observation = `REJECTED — fix and re-submit:\n- ${issues.join("\n- ")}`;
+        } else {
+          agentTrace.push(`step-${step}: submit_research(${cand?.keyFacts?.length ?? 0} facts)`);
+          submitted = cand;
+          observation = "Research brief verified & recorded.";
+        }
       }
 
       messages.push({

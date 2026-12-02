@@ -53,7 +53,11 @@ export async function searchOpenWebGalleries(brief: BriefAnalysis): Promise<{
 }
 
 function buildMediaQueries(brief: BriefAnalysis): string[] {
-  const stop = new Set(["the", "and", "for", "with", "into", "from", "how", "why", "your", "that", "this"]);
+  const stop = new Set([
+    "the", "and", "for", "with", "into", "from", "how", "why", "your", "that", "this",
+    "you", "should", "implement", "hero", "banner", "feature", "grid", "flow",
+    "diagram", "card", "cta", "section", "split", "case", "study", "overview", "process",
+  ]);
   const toKeywords = (s: string) =>
     s
       .replace(/[^a-z0-9\s]/gi, " ")
@@ -74,6 +78,17 @@ function inferAudioMoodQuery(tone: string, style: string): string {
   if (/warm|editorial|paper|calm|documentary/.test(s)) return "ambient piano minimalist instrumental";
   if (/energetic|launch|fast|tech|neon|cyber/.test(s)) return "ambient electronic synth beat";
   return "ambient corporate underscore instrumental";
+}
+
+export async function searchImagesQuery(query: string): Promise<MediaCandidate[]> {
+  const [ov, wm] = await Promise.allSettled([
+    searchOpenverseImages(query),
+    searchWikimediaImages(query),
+  ]);
+  return dedupeCandidates([
+    ...(ov.status === "fulfilled" ? ov.value : []),
+    ...(wm.status === "fulfilled" ? wm.value : []),
+  ]).slice(0, 6);
 }
 
 async function searchOpenverseImages(query: string, deliverableId?: string): Promise<MediaCandidate[]> {

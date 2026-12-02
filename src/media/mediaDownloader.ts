@@ -13,13 +13,27 @@ export async function fetchMediaManifest(
   brief: BriefAnalysis,
   outputDir: string
 ): Promise<MediaManifest> {
+  const search = await searchOpenWebGalleries(brief);
+  return materializeMediaCandidates(config, outputDir, search.queries, {
+    images: search.images,
+    videos: search.videos,
+    audios: search.audios,
+  }, brief.deliverables.length);
+}
+
+export async function materializeMediaCandidates(
+  config: EngineConfig,
+  outputDir: string,
+  queries: string[],
+  search: { images: MediaCandidate[]; videos: MediaCandidate[]; audios: MediaCandidate[] },
+  deliverableCount = 4
+): Promise<MediaManifest> {
   const mediaDir = path.join(outputDir, "media");
   await ensureDir(mediaDir);
 
-  const search = await searchOpenWebGalleries(brief);
   const assets: MediaAsset[] = [];
 
-  const maxImages = Math.min(4, Math.max(2, brief.deliverables.length));
+  const maxImages = Math.min(4, Math.max(2, deliverableCount));
   let imgIdx = 0;
   for (const cand of search.images) {
     if (imgIdx >= maxImages) break;
@@ -72,7 +86,7 @@ export async function fetchMediaManifest(
     }
   }
 
-  return { enabled: true, queries: search.queries, assets, bgAudioPath };
+  return { enabled: true, queries, assets, bgAudioPath };
 }
 
 async function downloadAssetFile(

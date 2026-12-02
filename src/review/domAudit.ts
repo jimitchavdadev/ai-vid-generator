@@ -112,14 +112,14 @@ function collectSceneFindings(
 ): void {
   if (d.visibleSceneCount === 0) {
     findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · No scene visible (opacity>=0.65)`);
-  } else if (d.visibleContentCount < 2) {
+  } else if (d.visibleContentCount < 3) {
     findings.push(
-      `P0 · t=${mid.toFixed(2)}s (${sceneId}) · Sparse/empty scene (visibleContent=${d.visibleContentCount})`
+      `P0 · t=${mid.toFixed(2)}s (${sceneId}) · Sparse scene (visibleContent=${d.visibleContentCount}; enrich visual centerpiece, typography, and structured layout)`
     );
   }
-  if (d.visibleSceneCount > 0 && d.storyTextLen < 16) {
+  if (d.visibleSceneCount > 0 && d.storyTextLen < 28) {
     findings.push(
-      `P1 · t=${mid.toFixed(2)}s (${sceneId}) · Very little copy visible (${d.storyTextLen} chars)`
+      `P1 · t=${mid.toFixed(2)}s (${sceneId}) · Copy too brief (${d.storyTextLen} chars); ensure clear legible story copy`
     );
   }
   if (d.hiddenTextCount > 0) {
@@ -142,7 +142,7 @@ function collectSceneFindings(
   if (d.brokenImgCount > 0) {
     findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · ${d.brokenImgCount} broken <img> asset(s) failed to load`);
   }
-  if (stdDev < 2.2) {
-    findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · Near-blank frame (luma stddev=${stdDev.toFixed(1)})`);
+  if (stdDev < 7.5) {
+    findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · Near-blank/underfilled frame (luma stddev=${stdDev.toFixed(1)}; keep <section> background transparent and add rich visual contrast)`);
   }
 }

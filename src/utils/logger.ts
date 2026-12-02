@@ -1,16 +1,16 @@
 import type { PipelineStage, ProgressEvent } from "../types/pipeline.ts";
 
 const STAGE_LABELS: Record<PipelineStage, string> = {
-  research: "Phase 0.5 · Research",
-  understand: "Phase 1 · Spec",
-  media: "Phase 1.5 · Web Media",
-  script: "Phase 2 · Story",
-  voice: "Phase 2.5 · Voice",
-  plan: "Phase 3 · Board",
-  "build-html": "Phase 4 · Build",
-  "compile-css": "Phase 4 · CSS",
-  validate: "Phase 5 · Audit",
-  render: "Phase 6 · Render",
+  research: "Phase 1 · Research Agent",
+  understand: "Phase 2 · Producer Agent",
+  "art-direction": "Phase 3 · Art Director Agent",
+  script: "Phase 4 · Script Agent",
+  voice: "Phase 5 · Sound Agent",
+  plan: "Phase 6 · Storyboard Agent",
+  "build-html": "Phase 7 · Composer Agent",
+  "compile-css": "Phase 7 · CSS Compile",
+  validate: "Phase 8 · Critic Agent",
+  render: "Phase 9 · Master Render",
   done: "Complete",
 };
 

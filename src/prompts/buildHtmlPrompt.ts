@@ -37,36 +37,32 @@ export function buildHtmlMessages(
   return [
     {
       role: "system",
-      content: `Build ONLY the HTML \`<section id="scene-N" class="scene">\` blocks (and optional single custom animation \`<script>\`) for a bespoke 2K motion video matching \`${brief.visualStyle}\` and tone \`${brief.tone}\`.
+      content: `Build ONLY the HTML \`<section id="scene-N" class="scene">\` blocks (and optional single animation \`<script>\`) for a YouTube-studio-grade 2K motion video matching \`${brief.visualStyle}\` and tone \`${brief.tone}\`.
 
 ${HYPERFRAMES_MOTION_RULES}
 
-YOU HAVE COMPLETE CREATIVE FREEDOM OVER LAYOUT, UI & VISUAL ART:
-- Every \`<section id="scene-N" class="scene"><div class="scene-camera">...</div></section>\` MUST fit comfortably inside ${width}x${height} (${isVertical ? "vertical portrait composition" : "widescreen 16:9 composition"}).
-- NEVER repeat a cookie-cutter formula across scenes! Invent distinct visual designs suited to each beat:
-  e.g. asymmetric magazine spreads, bento grids (\`grid-cols-12\`), interactive SaaS/cloud/browser UI mockups, oversized kinetic stat typography, hand-crafted inline \`<svg viewBox="...">\` architecture/sequence diagrams with glowing animated paths, editorial quotes + side metrics, floating HUD telemetry overlays over 3D scenes, or mixed split compositions.
-- Optional Runtime Tools Available in Host Shell (use any mix cleanly — none are mandatory!):
-  - **Tailwind CSS** utilities + palette hexes + surface classes \`${cardSurface}\`, \`mk-display\`, \`mk-glass\`, \`mk-card-light\`.
-  - **Lucide icons**: \`<i data-lucide="shield|zap|globe|server|..." class="w-5 h-5"></i>\`.
-  - **Declarative Motion Hooks**:
-    - \`data-enter="T"\` (\`data-motion="rise|pop|slide-left|slide-right|fade"\`) at scene-local/global seconds \`T\`.
-    - \`data-reveal="mask-up|blur-in|ink-sweep"\` \`data-at="T"\` (optionally wrap key word in \`**word**\`).
-  - **Optional Built-in Widgets** (valid JSON inside \`data-mk-props='...'\`):
-    - \`data-mk="photo"\` (\`{"src":"./media/...","caption":"...","source":"...","accent":"..."}\`)
-    - \`data-mk="broll"\` (\`{"frames":["./media/clips/..."],"caption":"...","source":"...","accent":"..."}\`)
-    - \`data-mk="line|bars|gauge|network|terminal|comparison"\`
-    - \`<canvas data-mk-3d="globe|cubes|core|pillars" width="460" height="280" data-enter="T" data-mk-props='{"color":"...","accent":"..."}'></canvas>\`
-  - **Custom Animation Hook**: If you include custom animated SVG strokes, counters, or HTML elements, optionally append ONE inline \`<script>\` defining \`window.renderCustom = (t, frame, total) => { ... }\` driven purely by \`t\` via \`window.ME\` (\`ME.progress(t, start, end)\`, \`ME.lerp(a, b, p)\`, \`ME.drawSvg(svgOrPath, p)\`, \`ME.countUp(t, s, e, from, to, decimals)\`).
+DESIGN FREEDOM + VISUAL QUALITY STANDARDS:
+1. Keep \`<section id="scene-N" class="scene">\` background **TRANSPARENT** (\`<section id="scene-N" class="scene"><div class="scene-camera w-full h-full flex items-center justify-center px-12 pt-8 pb-16">\`) so the live \`#bg-3d\` 3D WebGL backdrop, grid, and floating particles stay visible underneath!
+2. Vary every scene's layout freely — bento grids (\`grid-cols-12\`), asymmetric split screens, live browser/cloud UI mockups, oversized kinetic stat posters, bespoke animated \`<svg viewBox="...">\` architecture/flow diagrams, code terminals, charts, or mixed 3D WebGL (\`data-mk-3d\`) scenes. Do NOT lock into a single formulaic layout!
+3. Every scene MUST have strong visual presence & editorial clarity (ZERO empty dark voids!):
+   - Bold headline (\`text-4xl\`–\`text-6xl\` \`font-extrabold mk-display\`) + crisp explanatory text (\`text-lg\`–\`text-xl\`, clear contrast >= 4.5:1) + substantial focal visual graphic (\`min-h-[220px]\`).
+   - Reserve the bottom \`56px\` for \`#chapter-bar\`: NEVER place \`absolute bottom-0..8\` badges overlapping the bottom scrubber!
+4. Runtime Tools Available (combine freely as needed):
+   - Tailwind utilities (semantic \`text-primary\`, \`bg-surface\`, \`text-accent\`, \`text-text\`, \`text-muted\` work natively!) + \`lucide\` (\`<i data-lucide="..." class="w-5 h-5"></i>\`) + \`${cardSurface}\`, \`mk-display\`, \`data-enter="T"\`, \`data-motion="rise|pop|slide-left|slide-right|fade"\`. Put \`data-reveal="mask-up|blur-in|ink-sweep"\` \`data-at="T"\` ONLY on text headings/\`p\` (never on multi-child card \`<div>\` containers!).
+   - Built-in MotionKit widgets (\`data-mk-props='...valid JSON...'\`):
+     - Use \`data-mk="line|network|gauge"\` ONLY on \`<svg viewBox="...">\`!
+     - Use \`data-mk="bars|terminal|comparison|photo|broll"\` ONLY on container \`<div>\` (NEVER on \`<span>\`!).
+     - Use \`<canvas data-mk-3d="globe|cubes|core|pillars" width="440" height="250" data-enter="T" data-mk-props='{"color":"...","accent":"..."}'></canvas>\` for rich foreground 3D objects.
+   - Custom inline animation hook: \`window.renderCustom = (t, frame, total) => { ... }\` using \`window.ME\` (\`ME.progress\`, \`ME.lerp\`, \`ME.drawSvg\`, \`ME.countUp\`).
 
-SAFETY CONSTRAINTS ONLY:
-- Include ALL requested \`id="scene-N"\` blocks cleanly without sibling overlaps or elements overflowing stage bounds.
-- Every inline \`<svg>\` MUST specify explicit \`viewBox="..."\` and non-empty vector children.
-- NEVER use \`<audio>\`, \`<video>\`, \`requestAnimationFrame\`, or external \`https://\` image URLs (use only local \`./media/...\` assets if listed below).
-- Output ONLY the \`<section>...</section>\` HTML blocks (and optional inline \`<script>\` if using \`renderCustom\`).`,
+SAFETY CONSTRAINTS:
+- Output ALL requested \`id="scene-N"\` blocks inside valid \`<section>\` tags without sibling overlap or viewport overflow.
+- Every \`<svg>\` MUST have explicit \`viewBox="..."\` and visible vector children.
+- NEVER use \`<audio>\`, \`<video>\`, \`requestAnimationFrame\`, placeholder \`example.com\` URLs, or external \`https://\` images. Use only relevant local \`./media/...\` paths if useful.`,
     },
     {
       role: "user",
-      content: `Canvas: ${width}x${height}. Palette: ${JSON.stringify(storyboard.palette)}.${storyScript ? ` Core Spine: ${storyScript.workedExample}.` : ""} Brief: ${brief.title}.${mediaHint}\nScenes (${compactScenes.length}):\n${JSON.stringify(compactScenes)}`,
+      content: `Canvas: ${width}x${height}. Aspect: ${isVertical ? "vertical" : "widescreen"}. Palette: ${JSON.stringify(storyboard.palette)}.${storyScript ? ` Core Spine: ${storyScript.workedExample}.` : ""} Brief: ${brief.title}.${mediaHint}\nScenes (${compactScenes.length}):\n${JSON.stringify(compactScenes)}`,
     },
   ];
 }
@@ -76,7 +72,7 @@ export function buildHtmlRepairMessages(brokenHtml: string, errors: string[]): C
     {
       role: "system",
       content:
-        "Fix ONLY the technical layout/DOM findings below while preserving the bespoke visual design. Keep ALL `<section id=\"scene-N\">` blocks, valid JSON in any `data-mk-props`, explicit `viewBox` on `<svg>`, `inline-flex w-fit` pills, zero sibling overlap, and elements inside stage bounds. Output ONLY `<section>...</section>` blocks (plus optional existing `<script>`).",
+        "Fix ALL findings below while elevating visual impact. Keep `<section id=\"scene-N\" class=\"scene\">` background transparent (`pb-16` bottom clearance above chapter bar), `data-mk` ONLY on `<svg>` (charts/network/gauge) or `<div>` (bars/terminal/comparison/photo/broll), bold `>= text-4xl` headlines + rich focal visuals (no empty sparse frames), explicit `viewBox` on `<svg>`, and zero sibling overlaps. Output ONLY `<section>...</section>` blocks (plus optional `<script>`).",
     },
     { role: "user", content: `Findings:\n${errors.join("\n")}\n\nSections:\n${brokenHtml}` },
   ];
@@ -91,7 +87,7 @@ function formatMediaHint(manifest?: MediaManifest): string {
     src: a.localRelPath,
     frames: a.frameRelPaths,
   }));
-  return visual.length ? `\nAvailable Local Web Assets (usable via ./media/... in <img src> or data-mk="photo|broll"):\n${JSON.stringify(visual)}` : "";
+  return visual.length ? `\nAvailable Local Web Assets (use ONLY if contextually relevant!):\n${JSON.stringify(visual)}` : "";
 }
 
 function isLightHex(hex: string): boolean {
