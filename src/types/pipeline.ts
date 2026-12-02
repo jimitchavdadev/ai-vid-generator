@@ -1,10 +1,12 @@
 import type { BriefAnalysis, VideoFormat } from "./brief.ts";
 import type { MediaManifest } from "./media.ts";
+import type { ResearchBrief } from "./research.ts";
 import type { StoryScript } from "./story.ts";
 import type { StoryboardPlan } from "./storyboard.ts";
 import type { AudioTimeline } from "./voice.ts";
 
 export type PipelineStage =
+  | "research"
   | "understand"
   | "media"
   | "script"
@@ -52,6 +54,7 @@ export interface VideoProbeInfo {
 
 export interface PipelineArtifacts {
   outputDir: string;
+  researchPath?: string;
   briefPath: string;
   mediaManifestPath?: string;
   scriptPath: string;
@@ -64,6 +67,7 @@ export interface PipelineArtifacts {
 }
 
 export interface PipelineResult {
+  research?: ResearchBrief;
   brief: BriefAnalysis;
   mediaManifest?: MediaManifest;
   storyScript: StoryScript;

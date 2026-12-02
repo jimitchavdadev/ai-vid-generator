@@ -5,6 +5,7 @@ import {
   type BriefAnalysis,
   type VideoOptions,
 } from "../types/brief.ts";
+import type { ResearchBrief } from "../types/research.ts";
 import type { StoryScript } from "../types/story.ts";
 import type { StoryboardPlan } from "../types/storyboard.ts";
 import type { AudioTimeline } from "../types/voice.ts";
@@ -16,7 +17,8 @@ export async function planStoryboard(
   brief: BriefAnalysis,
   storyScript: StoryScript,
   options: VideoOptions,
-  audioTimeline?: AudioTimeline
+  audioTimeline?: AudioTimeline,
+  research?: ResearchBrief
 ): Promise<StoryboardPlan> {
   const profile = resolveRenderProfile(
     brief.aspectRatio,
@@ -26,7 +28,7 @@ export async function planStoryboard(
   );
   const width = profile.cssWidth;
   const height = profile.cssHeight;
-  const fps = clampFps(options.fps ?? 30);
+  const fps = clampFps(options.fps ?? 60);
   const totalDurationSec =
     audioTimeline?.totalDurationSec ??
     options.durationSec ??
@@ -41,7 +43,8 @@ export async function planStoryboard(
     height,
     fps,
     totalDurationSec,
-    audioTimeline
+    audioTimeline,
+    research
   );
 
   const planTokens = Math.min(7200, Math.max(3000, storyScript.beats.length * 720));
@@ -81,6 +84,6 @@ export async function planStoryboard(
 }
 
 function clampFps(fps: number): number {
-  if (!Number.isFinite(fps) || fps < 12) return 30;
+  if (!Number.isFinite(fps) || fps < 12) return 60;
   return Math.min(60, Math.round(fps));
 }

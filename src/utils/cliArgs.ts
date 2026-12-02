@@ -73,6 +73,8 @@ export function parseCliArgs(argv: string[]): CliParsedArgs {
       options.noAudio = true;
     } else if (token === "--no-web-media") {
       options.noWebMedia = true;
+    } else if (token === "--no-research") {
+      options.noResearch = true;
     } else if (token === "--plan-only") {
       options.planOnly = true;
     } else if (!token.startsWith("--")) {
@@ -102,7 +104,7 @@ Usage:
 
 Options:
   --duration <sec>     Target video duration in sec (default: variable length to fit deliverables)
-  --fps <num>          Frames per second (default: 30)
+  --fps <num>          Frames per second, up to 60 (default: 60)
   --aspect <ratio>     16:9 | 9:16 | 1:1 (default: 16:9)
   --quality <tier>     2k | 1080p | 720p (default: 2k = 2560x1440 for 16:9)
   --size <WxH>         Explicit pixel dimensions, e.g. 2560x1440

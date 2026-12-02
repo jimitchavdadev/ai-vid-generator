@@ -25,7 +25,7 @@ export function startFfmpegEncoder(
           "-profile:v",
           "high",
           "-level:v",
-          "5.1",
+          fps > 60 ? "5.2" : "5.1",
           "-pix_fmt",
           "yuv420p",
           "-preset",

@@ -2,14 +2,19 @@ import type { ChatMessage } from "../llm/groqClient.ts";
 import { STORY_AND_COPY_SKILL_RULES } from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
 import type { MediaManifest } from "../types/media.ts";
+import type { ResearchBrief } from "../types/research.ts";
 
 export function buildStoryScriptMessages(
   userPrompt: string,
   brief: BriefAnalysis,
   totalDurationSec: number,
-  mediaManifest?: MediaManifest
+  mediaManifest?: MediaManifest,
+  research?: ResearchBrief
 ): ChatMessage[] {
   const count = Math.max(1, brief.deliverables.length);
+  const researchHint = research?.keyFacts.length
+    ? `\nLive Web Research Facts & Metrics (cite concrete real figures in beats!):\n- ${[...research.keyFacts, ...research.statsAndMetrics].join("\n- ")}`
+    : "";
   const mediaHint = mediaManifest?.assets.length
     ? `\nFetched Open Web Media (weave photo-showcase / broll-showcase into fitting beats):\n${JSON.stringify(
         mediaManifest.assets
@@ -33,7 +38,7 @@ TASK:
    - \`spokenNarration\`: natural 10–18 word human voiceover line for that beat (use commas/em-dashes for pauses).
    - \`vocalMood\`: \`"hook-curious" | "urgent-conflict" | "confident-reveal" | "energetic-proof" | "warm-resolution"\`
    - \`modulation\`: \`{ "ratePct": -5..10, "pitchHz": -4..5, "orpheusTag": "[cheerful]"|"[dramatic]"|"[professionally]"|"[excited]"|"[calm]" }\`
-   - NEVER repeat the same \`visualArchetype\` in two consecutive beats!
+   - Give EACH beat a distinct, imaginative \`visualArchetype\` concept tailored to what works best visually (e.g. bespoke SVG request flow, interactive CDN dashboard, giant editorial stat slam, bento split-screen, terminal config walkthrough, animated WebGL showcase, before/after comparison, fetched photo/video card, etc.). DO NOT force a repetitive boilerplate across scenes!
 
 Return ONLY valid JSON:
 {
@@ -53,8 +58,8 @@ Return ONLY valid JSON:
       "spokenNarration": "10-18 word natural human voiceover",
       "vocalMood": "hook-curious",
       "modulation": { "ratePct": 4, "pitchHz": 2, "orpheusTag": "[cheerful]" },
-      "screenAction": "exact visual change happening on screen",
-      "visualArchetype": "network-topology" | "bar-chart" | "line-chart" | "code-terminal" | "radial-finale" | "comparison-split" | "photo-showcase" | "broll-showcase",
+      "screenAction": "exact choreographed visual movement and layout staging on screen",
+      "visualArchetype": "freeform bespoke visual concept & layout composition for this scene",
       "concreteData": "exact metrics, labels, nodes, code lines, or media asset id",
       "causalTransition": "so... / instead... / which drops...",
       "estimatedReadSec": 3.5
@@ -70,7 +75,7 @@ Return ONLY valid JSON:
         targetAudience: brief.targetAudience,
         tone: brief.tone,
         visualStyle: brief.visualStyle,
-      })}\nDeliverables (${count}):\n${JSON.stringify(brief.deliverables)}${mediaHint}`,
+      })}\nDeliverables (${count}):\n${JSON.stringify(brief.deliverables)}${researchHint}${mediaHint}`,
     },
   ];
 }

@@ -34,7 +34,16 @@ export async function generateRawSceneHtml(
     sectionBlocks.push(extracted);
   }
 
-  return wrapScenesInShell(sectionBlocks.join("\n"), storyboard);
+  let combined = sectionBlocks.join("\n");
+  if (batches.length > 1) {
+    let idx = 0;
+    combined = combined.replace(/window\.renderCustom\s*=/g, () => `window.__rc${idx++} =`);
+    if (idx > 0) {
+      const calls = Array.from({ length: idx }, (_, i) => `window.__rc${i}?.(t,f,tot);`).join("");
+      combined += `\n<script>window.renderCustom = (t,f,tot) => { ${calls} };</script>`;
+    }
+  }
+  return wrapScenesInShell(combined, storyboard);
 }
 
 export async function repairRawSceneHtml(

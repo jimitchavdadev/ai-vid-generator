@@ -4,6 +4,7 @@ import {
   HYPERFRAMES_SPEC_RULES,
 } from "../skills/productionRules.ts";
 import type { BriefAnalysis } from "../types/brief.ts";
+import type { ResearchBrief } from "../types/research.ts";
 import type { StoryScript } from "../types/story.ts";
 import type { AudioTimeline } from "../types/voice.ts";
 
@@ -15,7 +16,8 @@ export function buildPlanMessages(
   height: number,
   fps: number,
   totalDurationSec: number,
-  audioTimeline?: AudioTimeline
+  audioTimeline?: AudioTimeline,
+  research?: ResearchBrief
 ): ChatMessage[] {
   const lockedTimingNote = audioTimeline
     ? `\nAUDIO-LOCKED SCENE WINDOWS (use these EXACT startSec/endSec):\n${JSON.stringify(
@@ -40,7 +42,7 @@ ${HYPERFRAMES_MOTION_RULES}
 STRICT MAPPING RULES:
 - Create 1 scene per beat in \`storyScript.beats\` (exact same count, contiguous 0s to ${totalDurationSec}s).
 - Allocate scene durations proportional to each beat's \`estimatedReadSec\` so viewers can comfortably read \`visualNarration\`.
-- Each scene MUST preserve the beat's \`headline\`, full \`visualNarration\`, \`visualArchetype\`, and \`concreteData\`, plus a 2-3 item KPI/evidence strip.
+- Each scene MUST preserve the beat's \`headline\`, \`visualNarration\`, creative \`visualArchetype\`, and \`concreteData\` — design whichever spatial composition (split-screen, bento grid, centered stat poster, full browser/UI canvas, animated schematic, 3D backdrop showcase, etc.) best serves that beat without forcing repetitive strips.
 - For ${width}x${height}: ${width < height ? "vertical stacked single-column layout" : "balanced centered or 2-column layout"}.
 
 Return ONLY valid JSON matching:
@@ -88,7 +90,11 @@ Return ONLY valid JSON matching:
     },
     {
       role: "user",
-      content: `Request: ${userPrompt}\nWorked Example: ${storyScript.workedExample}\nTakeaway: ${storyScript.oneThingToRemember}\nBeats: ${JSON.stringify(storyScript.beats)}`,
+      content: `Request: ${userPrompt}\nWorked Example: ${storyScript.workedExample}\nTakeaway: ${storyScript.oneThingToRemember}${
+        research?.statsAndMetrics.length
+          ? `\nVerified Web Metrics: ${research.statsAndMetrics.join(" | ")}`
+          : ""
+      }\nBeats: ${JSON.stringify(storyScript.beats)}`,
     },
   ];
 }

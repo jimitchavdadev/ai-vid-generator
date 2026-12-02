@@ -49,7 +49,7 @@ export function renderStudioUiHtml(): string {
         </div>
         <div class="row">
           <div><label>Duration (blank = auto variable)</label><input id="duration" type="number" min="4" max="240" value="" placeholder="Auto (covers deliverables)" /></div>
-          <div><label>FPS</label><input id="fps" type="number" min="15" max="60" value="30" /></div>
+          <div><label>FPS</label><input id="fps" type="number" min="15" max="60" value="60" /></div>
         </div>
         <div class="row">
           <div><label>Format</label><select id="format"><option value="mp4">MP4 (H.264 High)</option><option value="webm">WebM (VP9)</option></select></div>
