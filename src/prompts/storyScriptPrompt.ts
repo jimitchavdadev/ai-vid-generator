@@ -18,8 +18,8 @@ TASK:
 1. Sketch 3 genuinely different story angles (\`candidateConcepts\`).
 2. Pick the strongest angle (\`selectedConceptName\`) with ONE concrete \`workedExample\`.
 3. Write 3 or 4 causal \`beats\` with BOTH on-screen copy AND expressive spoken voiceover:
-   - \`visualNarration\`: crisp 8–14 word on-screen story caption.
-   - \`spokenNarration\`: natural 10–18 word human voiceover line for that beat (use commas/em-dashes for natural pauses; write units cleanly like "three hundred twenty milliseconds" or "eighteen milliseconds").
+   - \`visualNarration\`: crisp 8–14 word on-screen story caption using punchy numeric digits (\`320ms\`, \`18ms\`, \`99.9%\`, never spelled-out number words).
+   - \`spokenNarration\`: natural 10–18 word human voiceover line for that beat (use commas/em-dashes for pauses).
    - \`vocalMood\`: \`"hook-curious" | "urgent-conflict" | "confident-reveal" | "energetic-proof" | "warm-resolution"\`
    - \`modulation\`: \`{ "ratePct": -5..10, "pitchHz": -4..5, "orpheusTag": "[cheerful]"|"[dramatic]"|"[professionally]"|"[excited]"|"[calm]" }\`
    - NEVER repeat the same \`visualArchetype\` twice in one film!

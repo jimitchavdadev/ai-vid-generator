@@ -54,10 +54,12 @@ const KitCharts = (() => {
       svg.appendChild(el("circle", { r: 7, fill: accent, stroke: "#fff", "stroke-width": 2.5, "data-mk-dot": "1" }));
       const peakIdx = values.indexOf(rawMax);
       const peakPt = pts[peakIdx] || pts[pts.length - 1];
-      const pg = el("g", { "data-mk-peak": "1", transform: \`translate(\${Math.min(W - 62, Math.max(padL + 38, peakPt.x))},\${Math.max(18, peakPt.y - 20)})\`, style: "opacity:0" });
-      pg.appendChild(el("rect", { x: -30, y: -12, width: 60, height: 22, rx: 11, fill: accent, stroke: "#fff", "stroke-width": 1.5 }));
-      const ptText = el("text", { x: 0, y: 3, fill: "#fff", "font-size": 11, "font-weight": 800, "text-anchor": "middle" });
-      ptText.textContent = \`PEAK \${rawMax}\`;
+      const peakLabel = \`PEAK \${rawMax}\`;
+      const peakW = Math.max(64, peakLabel.length * 7.2 + 18);
+      const pg = el("g", { "data-mk-peak": "1", transform: \`translate(\${Math.min(W - peakW / 2 - 12, Math.max(padL + peakW / 2 + 8, peakPt.x))},\${Math.max(18, peakPt.y - 20)})\`, style: "opacity:0" });
+      pg.appendChild(el("rect", { x: -peakW / 2, y: -12, width: peakW, height: 22, rx: 11, fill: isLight ? "#0f172a" : "#020617", stroke: color, "stroke-width": 1.6 }));
+      const ptText = el("text", { x: 0, y: 3, fill: "#f8fafc", "font-size": 11, "font-weight": 800, "text-anchor": "middle" });
+      ptText.textContent = peakLabel;
       pg.appendChild(ptText);
       svg.appendChild(pg);
       labels.forEach((lbl, i) => {
@@ -98,7 +100,7 @@ const KitCharts = (() => {
       const padPx = compact ? "16px 20px" : "24px 28px";
       const lblSize = compact ? 13 : 17;
       const barH = compact ? 10 : 20;
-      container.style.cssText = \`display:flex;flex-direction:column;gap:\${gapPx}px;width:100%;min-width:340px;max-width:780px;margin:0 auto;padding:\${padPx};border-radius:18px;background:\${bgCard};border:1px solid \${borderCol};box-shadow:0 18px 45px rgba(0,0,0,0.12);\`;
+      container.style.cssText = \`display:flex;flex-direction:column;gap:\${gapPx}px;width:100%;min-width:min(640px,100%);max-width:860px;margin:0 auto;padding:\${padPx};border-radius:18px;background:\${bgCard};border:1px solid \${borderCol};box-shadow:0 18px 45px rgba(0,0,0,0.12);\`;
       const lblCol = isLight ? "#0f172a" : "#f1f5f9";
       const trackCol = isLight ? "rgba(15,23,42,0.09)" : "rgba(255,255,255,0.1)";
       const topVal = Math.max(...items.map((x) => x.value), 1);

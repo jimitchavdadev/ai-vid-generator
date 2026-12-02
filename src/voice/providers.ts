@@ -101,15 +101,10 @@ async function synthEdge(
   const { audioStream, metadataStream } = tts.toStream(text, opts);
   const chunks: Buffer[] = [];
   const metaChunks: Buffer[] = [];
-  await Promise.all([
-    (async () => {
-      for await (const c of audioStream) chunks.push(Buffer.from(c));
-    })(),
-    (async () => {
-      if (!metadataStream) return;
-      for await (const m of metadataStream) metaChunks.push(Buffer.from(m));
-    })(),
-  ]);
+  metadataStream?.on("data", (m) => metaChunks.push(Buffer.from(m)));
+  metadataStream?.on("error", () => {});
+  for await (const c of audioStream) chunks.push(Buffer.from(c));
+  tts.close();
   await fs.writeFile(outPath, Buffer.concat(chunks));
   return parseEdgeMetadataChunks(metaChunks);
 }
