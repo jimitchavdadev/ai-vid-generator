@@ -10,6 +10,8 @@ export interface DomEvalStats {
   missingViewBoxCount: number;
   emptySvgCount: number;
   storyTextLen: number;
+  mkKinds: string[];
+  webglReady: boolean;
 }
 
 export async function evaluateDomAtTime(
@@ -61,9 +63,18 @@ export async function evaluateDomAtTime(
       let missingViewBoxCount = 0;
       let emptySvgCount = 0;
       let storyTextLen = 0;
+      const mkKinds: string[] = [];
+
+      const bg3d = Array.from(g.document.querySelectorAll("#bg-3d"))[0];
+      const bgRect = bg3d ? bg3d.getBoundingClientRect() : null;
+      const webglReady = Boolean(bgRect && bgRect.width > 16 && bgRect.height > 16);
 
       for (const sc of active) {
         storyTextLen += (sc.textContent || "").replace(/\s+/g, " ").trim().length;
+        for (const mkel of Array.from(sc.querySelectorAll("[data-mk]"))) {
+          const k = mkel.getAttribute("data-mk");
+          if (k) mkKinds.push(k);
+        }
         const boxes: Array<{ el: El; r: Rect }> = [];
         for (const el of Array.from(
           sc.querySelectorAll(
@@ -113,6 +124,8 @@ export async function evaluateDomAtTime(
         missingViewBoxCount,
         emptySvgCount,
         storyTextLen,
+        mkKinds,
+        webglReady,
       };
     },
     [t, width, height] as const

@@ -12,6 +12,7 @@ export interface SceneAuditMetrics extends DomEvalStats {
 
 export interface AuditReport {
   passed: boolean;
+  firstFrameStdDev: number;
   runtimeErrors: string[];
   findings: string[];
   scenes: SceneAuditMetrics[];
@@ -28,6 +29,8 @@ export async function auditRenderedScenes(
   const { width, height } = storyboard;
   const browser = await launchBrowser(chromePath);
   const frameSamples: Uint8Array[] = [];
+  let firstFrameStdDev = 0;
+  const seenKinds = new Map<string, string>();
 
   try {
     const page = await browser.newPage({
@@ -52,6 +55,14 @@ export async function auditRenderedScenes(
       findings.push("P0 · global · Missing window.renderAtTime(t, frame, total) function");
     }
 
+    const firstProbeT = Math.min(0.25, (storyboard.scenes[0]?.endSec ?? 2) * 0.45);
+    await evaluateDomAtTime(page, firstProbeT, width, height);
+    const firstPng = await page.screenshot({ type: "png" });
+    firstFrameStdDev = Number((await computePngLumaStats(page, firstPng)).stdDev.toFixed(2));
+    if (firstFrameStdDev < 2.2) {
+      findings.push(`P1 · t=${firstProbeT.toFixed(2)}s · First frame too dark/empty (stddev=${firstFrameStdDev})`);
+    }
+
     for (const sc of storyboard.scenes) {
       const mid = (sc.startSec + sc.endSec) / 2;
       const domStats = await evaluateDomAtTime(page, mid, width, height);
@@ -59,6 +70,17 @@ export async function auditRenderedScenes(
         findings.push(
           `P0 · t=${mid.toFixed(2)}s (${sc.id}) · Runtime error in renderAtTime: ${domStats.tickError}`
         );
+      }
+      for (const k of domStats.mkKinds) {
+        const prevScene = seenKinds.get(k);
+        if (prevScene && prevScene !== sc.id) {
+          findings.push(`P1 · ${sc.id} · Duplicate data-mk="${k}" already used in ${prevScene}`);
+        } else {
+          seenKinds.set(k, sc.id);
+        }
+      }
+      if (!domStats.webglReady) {
+        findings.push(`P1 · ${sc.id} · 3D canvas #bg-3d missing or zero-sized`);
       }
       const png = await page.screenshot({ type: "png" });
       const stats = await computePngLumaStats(page, png);
@@ -87,7 +109,7 @@ export async function auditRenderedScenes(
   }
 
   for (const err of runtimeErrors) findings.unshift(`P0 · runtime · ${err}`);
-  return { passed: findings.length === 0, runtimeErrors, findings, scenes };
+  return { passed: findings.length === 0, firstFrameStdDev, runtimeErrors, findings, scenes };
 }
 
 function collectSceneFindings(
