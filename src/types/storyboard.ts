@@ -67,6 +67,7 @@ export interface StoryboardPlan {
   title: string;
   width: number;
   height: number;
+  deviceScaleFactor?: number;
   fps: number;
   totalDurationSec: number;
   palette: ColorPalette;

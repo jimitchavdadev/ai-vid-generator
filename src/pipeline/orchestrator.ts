@@ -115,9 +115,12 @@ export async function runVideoEngine(
     artifacts.videoPath = videoPath;
     artifacts.contactSheetPath = contactSheetPath;
 
+    const dpr = storyboard.deviceScaleFactor ?? 1;
+    const outW = Math.round(storyboard.width * dpr);
+    const outH = Math.round(storyboard.height * dpr);
     onProgress?.({
       stage: "render",
-      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${storyboard.width}x${storyboard.height}, audio=${Boolean(audioTimeline)})...`,
+      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${outW}x${outH}, audio=${Boolean(audioTimeline)})...`,
       progress: 0,
     });
 
@@ -127,6 +130,7 @@ export async function runVideoEngine(
       audioPath: audioTimeline?.masterAudioPath,
       width: storyboard.width,
       height: storyboard.height,
+      deviceScaleFactor: dpr,
       fps: storyboard.fps,
       totalDurationSec: storyboard.totalDurationSec,
       format,
