@@ -134,19 +134,21 @@ const KitDiagrams = (() => {
         <div data-mk-code style="padding:18px 22px;background:rgba(15,23,42,0.94);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.75;color:#e2e8f0"></div>
       \`;
       const body = container.querySelector("[data-mk-code]");
-      const highlightCode = (raw, fallback) => {
+      const highlightCode = (raw) => {
         const esc = String(raw || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         if (esc.trim().startsWith("//") || esc.trim().startsWith("#")) return \`<span style="color:#64748b">\${esc}</span>\`;
-        return esc
-          .replace(/(".*?"|'.*?')/g, '<span style="color:#34d399">$1</span>')
-          .replace(/\\b(const|let|var|async|await|return|import|from|export|if|else|new|type)\\b/g, '<span style="color:#c084fc;font-weight:700">$1</span>')
-          .replace(/\\b(\\d+(?:ms|s|px|%|x)?)\\b/g, '<span style="color:#fbbf24">$1</span>');
+        const tokRe = /(".*?"|'.*?'|\\b(?:const|let|var|async|await|return|import|from|export|if|else|new|type|function)\\b|\\b\\d+(?:\\.\\d+)?(?:ms|s|px|%|x|MB|GB)?\\b)/g;
+        return esc.replace(tokRe, (m) => {
+          if (m[0] === '"' || m[0] === "'") return \`<span style="color:#34d399">\${m}</span>\`;
+          if (/^[a-z]/i.test(m)) return \`<span style="color:#c084fc;font-weight:700">\${m}</span>\`;
+          return \`<span style="color:#fbbf24">\${m}</span>\`;
+        });
       };
       lines.forEach((ln, i) => {
         const row = document.createElement("div");
         row.dataset.mkLine = String(i);
-        row.style.cssText = "display:flex;align-items:center;gap:14px;white-space:pre;";
-        const codeHtml = ln.color ? \`<span style="color:\${ln.color}">\${highlightCode(ln.text, ln.color)}</span>\` : \`<span style="color:\${accent}">\${highlightCode(ln.text, accent)}</span>\`;
+        row.style.cssText = "display:flex;align-items:flex-start;gap:14px;white-space:pre-wrap;overflow-wrap:anywhere;";
+        const codeHtml = \`<span style="color:\${ln.color || accent}">\${highlightCode(ln.text)}</span>\`;
         row.innerHTML = \`<span style="color:rgba(100,116,139,0.75);user-select:none;width:20px">\${i + 1}</span><span>\${codeHtml}<span data-mk-cursor="\${i}" style="display:inline-block;width:7px;height:14px;margin-left:5px;vertical-align:middle;background:\${accent};border-radius:1px;opacity:0"></span></span>\`;
         body.appendChild(row);
       });

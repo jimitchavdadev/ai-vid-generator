@@ -22,7 +22,7 @@ export function renderStudioUiHtml(): string {
     .logs { font-family: ui-monospace, monospace; font-size: 12px; background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; color: #7dd3fc; }
     video { width: 100%; border-radius: 12px; background: #000; margin-top: 12px; }
     iframe { width: 100%; height: 380px; border: 1px solid #1e293b; border-radius: 12px; background: #000; margin-top: 12px; }
-    .tabs { display: flex; gap: 8px; margin-top: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .tab { padding: 6px 12px; border-radius: 8px; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; border: none; width: auto; margin-top: 0; }
     .tab.active { background: #38bdf8; color: #082f49; }
     pre { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; overflow: auto; max-height: 320px; font-size: 12px; }
@@ -31,35 +31,40 @@ export function renderStudioUiHtml(): string {
 </head>
 <body>
   <div class="wrap">
-    <h1>AI HTML/Tailwind Motion Video Engine</h1>
-    <div class="sub">Understands requirements, plans scenes &amp; motion choreography, builds HTML+Tailwind, and renders silent video.</div>
+    <h1>AI 2K Motion Video Studio</h1>
+    <div class="sub">Story scriptwriter, voice synthesis, 3D WebGL + HTML/Tailwind choreography, self-healing audit, and 2K H.264 mastering.</div>
     <div class="grid">
       <div class="card">
         <label>Video Requirements</label>
         <textarea id="prompt" placeholder="Describe the motion video you want to create..."></textarea>
         <div class="row">
-          <div><label>Aspect</label><select id="aspect"><option value="16:9">16:9 (1280x720)</option><option value="9:16">9:16 (1080x1920)</option><option value="1:1">1:1 (1080x1080)</option></select></div>
-          <div><label>Duration (sec)</label><input id="duration" type="number" min="3" max="30" value="8" /></div>
+          <div><label>Quality</label><select id="quality"><option value="2k">2K (2560x1440)</option><option value="1080p">1080p (1920x1080)</option><option value="720p">720p (1280x720)</option></select></div>
+          <div><label>Aspect</label><select id="aspect"><option value="16:9">16:9 Widescreen</option><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Square</option></select></div>
         </div>
         <div class="row">
+          <div><label>Duration (sec)</label><input id="duration" type="number" min="3" max="45" value="10" /></div>
           <div><label>FPS</label><input id="fps" type="number" min="15" max="60" value="30" /></div>
-          <div><label>Format</label><select id="format"><option value="mp4">MP4 (H.264)</option><option value="webm">WebM (VP9)</option></select></div>
         </div>
         <div class="row">
+          <div><label>Format</label><select id="format"><option value="mp4">MP4 (H.264 High)</option><option value="webm">WebM (VP9)</option></select></div>
           <div><label>Voice Provider</label><select id="voiceProvider"><option value="auto">Auto (Edge / Kokoro)</option><option value="edge">Edge Neural</option><option value="kokoro">Kokoro Local</option><option value="orpheus">Groq Orpheus</option><option value="none">Silent (No Audio)</option></select></div>
-          <div><label>Voice (optional)</label><input id="voice" placeholder="en-US-AndrewNeural / af_heart" /></div>
         </div>
-        <button id="go">Generate Motion Video</button>
+        <label>Voice (optional)</label><input id="voice" placeholder="en-US-AndrewNeural / af_heart" />
+        <button id="go">Generate 2K Motion Video</button>
       </div>
       <div class="card">
         <div id="logs" class="logs">Ready.</div>
         <div class="tabs">
           <button class="tab active" data-view="video">Video</button>
+          <button class="tab" data-view="sheet">Contact Sheet</button>
+          <button class="tab" data-view="review">Audit Review</button>
           <button class="tab" data-view="html">Live HTML Scene</button>
           <button class="tab" data-view="script">Story &amp; Script</button>
           <button class="tab" data-view="plan">Storyboard JSON</button>
         </div>
         <div id="panel-video"><video id="vid" controls loop playsinline></video></div>
+        <div id="panel-sheet" style="display:none"><img id="sheetImg" style="width:100%;border-radius:12px;margin-top:12px;border:1px solid #1e293b" alt="Contact sheet" /></div>
+        <div id="panel-review" style="display:none"><pre id="reviewMd"></pre></div>
         <div id="panel-html" style="display:none"><iframe id="frame"></iframe></div>
         <div id="panel-script" style="display:none"><pre id="scriptJson"></pre></div>
         <div id="panel-plan" style="display:none"><pre id="planJson"></pre></div>
@@ -68,26 +73,25 @@ export function renderStudioUiHtml(): string {
   </div>
   <script>
     const $ = (id) => document.getElementById(id);
+    const panels = ["video", "sheet", "review", "html", "script", "plan"];
     document.querySelectorAll(".tab").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const v = btn.dataset.view;
-        $("panel-video").style.display = v === "video" ? "block" : "none";
-        $("panel-html").style.display = v === "html" ? "block" : "none";
-        $("panel-script").style.display = v === "script" ? "block" : "none";
-        $("panel-plan").style.display = v === "plan" ? "block" : "none";
+        panels.forEach(p => { $("panel-" + p).style.display = v === p ? "block" : "none"; });
       };
     });
     $("go").onclick = async () => {
       $("go").disabled = true;
-      $("logs").textContent = "Starting pipeline...";
+      $("logs").textContent = "Starting 2K pipeline...";
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: $("prompt").value,
           options: {
+            quality: $("quality").value,
             aspectRatio: $("aspect").value,
             durationSec: Number($("duration").value),
             fps: Number($("fps").value),
@@ -108,9 +112,11 @@ export function renderStudioUiHtml(): string {
           const dir = j.runDirName;
           const ext = $("format").value;
           $("vid").src = "/api/artifacts/" + dir + "/06-video." + ext;
+          $("sheetImg").src = "/api/artifacts/" + dir + "/06-contact-sheet.png";
           $("frame").src = "/api/artifacts/" + dir + "/04-scene.html";
           $("scriptJson").textContent = JSON.stringify(j.result.storyScript, null, 2);
           $("planJson").textContent = JSON.stringify(j.result.storyboard, null, 2);
+          fetch("/api/artifacts/" + dir + "/05-review.md").then(r => r.ok ? r.text() : "").then(t => { $("reviewMd").textContent = t || "No audit report."; });
         } else if (j.status === "error") {
           clearInterval(timer);
           $("go").disabled = false;

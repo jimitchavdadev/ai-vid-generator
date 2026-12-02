@@ -13,7 +13,8 @@ export function startFfmpegEncoder(
   outputPath: string,
   fps: number,
   format: VideoFormat,
-  audioPath?: string
+  audioPath?: string,
+  frameCodec: "png" | "mjpeg" = "png"
 ): FfmpegSession {
   const codecArgs =
     format === "webm"
@@ -47,7 +48,7 @@ export function startFfmpegEncoder(
     "-f",
     "image2pipe",
     "-vcodec",
-    "png",
+    frameCodec,
     "-framerate",
     String(fps),
     "-i",
