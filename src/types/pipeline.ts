@@ -28,6 +28,7 @@ export interface RenderVideoParams {
   audioPath?: string;
   width: number;
   height: number;
+  deviceScaleFactor?: number;
   fps: number;
   totalDurationSec: number;
   format: VideoFormat;

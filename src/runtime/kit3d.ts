@@ -10,7 +10,7 @@ const Kit3D = (() => {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     } catch { return null; }
     renderer.setSize(w, h, false);
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, w / Math.max(1, h), 0.1, 120);
     camera.position.set(0, 1.4, 9.5);

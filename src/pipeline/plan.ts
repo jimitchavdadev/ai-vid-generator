@@ -1,7 +1,7 @@
 import type { GroqClient } from "../llm/groqClient.ts";
 import { buildPlanMessages } from "../prompts/planPrompt.ts";
 import {
-  resolveDimensions,
+  resolveRenderProfile,
   type BriefAnalysis,
   type VideoOptions,
 } from "../types/brief.ts";
@@ -18,11 +18,14 @@ export async function planStoryboard(
   options: VideoOptions,
   audioTimeline?: AudioTimeline
 ): Promise<StoryboardPlan> {
-  const { width, height } = resolveDimensions(
+  const profile = resolveRenderProfile(
     brief.aspectRatio,
+    options.quality ?? "2k",
     options.width,
     options.height
   );
+  const width = profile.cssWidth;
+  const height = profile.cssHeight;
   const fps = clampFps(options.fps ?? 30);
   const totalDurationSec =
     audioTimeline?.totalDurationSec ??
@@ -64,7 +67,7 @@ export async function planStoryboard(
     });
   }
 
-  return normalizeStoryboardPlan(
+  const plan = normalizeStoryboardPlan(
     rawPlan,
     brief,
     width,
@@ -73,6 +76,7 @@ export async function planStoryboard(
     totalDurationSec,
     audioTimeline
   );
+  return { ...plan, deviceScaleFactor: profile.deviceScaleFactor };
 }
 
 function clampFps(fps: number): number {

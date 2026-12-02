@@ -14,6 +14,7 @@ export async function renderHtmlToVideo(
     audioPath,
     width,
     height,
+    deviceScaleFactor = 1,
     fps,
     totalDurationSec,
     format,
@@ -31,7 +32,7 @@ export async function renderHtmlToVideo(
   try {
     const page = await browser.newPage({
       viewport: { width, height },
-      deviceScaleFactor: 1,
+      deviceScaleFactor,
     });
 
     const url = `${pathToFileURL(htmlPath).href}?headless=1`;

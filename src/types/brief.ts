@@ -2,6 +2,7 @@ import type { VoiceProviderName } from "./voice.ts";
 
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 export type VideoFormat = "mp4" | "webm";
+export type VideoQuality = "720p" | "1080p" | "2k";
 
 export interface VideoOptions {
   width?: number;
@@ -9,12 +10,21 @@ export interface VideoOptions {
   fps?: number;
   durationSec?: number;
   aspectRatio?: AspectRatio;
+  quality?: VideoQuality;
   format?: VideoFormat;
   outputDir?: string;
   planOnly?: boolean;
   noAudio?: boolean;
   voiceProvider?: VoiceProviderName;
   voice?: string;
+}
+
+export interface RenderProfile {
+  cssWidth: number;
+  cssHeight: number;
+  deviceScaleFactor: number;
+  outputWidth: number;
+  outputHeight: number;
 }
 
 export interface ColorPalette {
@@ -47,23 +57,40 @@ export interface BriefAnalysis {
   storyArcSummary: string;
 }
 
+export function resolveRenderProfile(
+  aspectRatio: AspectRatio,
+  quality: VideoQuality = "2k",
+  explicitWidth?: number,
+  explicitHeight?: number
+): RenderProfile {
+  if (explicitWidth && explicitHeight) {
+    const w = evenDim(explicitWidth);
+    const h = evenDim(explicitHeight);
+    return { cssWidth: w, cssHeight: h, deviceScaleFactor: 1, outputWidth: w, outputHeight: h };
+  }
+  const base =
+    aspectRatio === "9:16"
+      ? { cssWidth: 720, cssHeight: 1280 }
+      : aspectRatio === "1:1"
+        ? { cssWidth: 720, cssHeight: 720 }
+        : { cssWidth: 1280, cssHeight: 720 };
+
+  const dpr = quality === "2k" ? 2 : quality === "1080p" ? 1.5 : 1;
+  return {
+    ...base,
+    deviceScaleFactor: dpr,
+    outputWidth: evenDim(base.cssWidth * dpr),
+    outputHeight: evenDim(base.cssHeight * dpr),
+  };
+}
+
 export function resolveDimensions(
   aspectRatio: AspectRatio,
   width?: number,
   height?: number
 ): { width: number; height: number } {
-  if (width && height) {
-    return { width: evenDim(width), height: evenDim(height) };
-  }
-  switch (aspectRatio) {
-    case "9:16":
-      return { width: 1080, height: 1920 };
-    case "1:1":
-      return { width: 1080, height: 1080 };
-    case "16:9":
-    default:
-      return { width: 1280, height: 720 };
-  }
+  const p = resolveRenderProfile(aspectRatio, "720p", width, height);
+  return { width: p.cssWidth, height: p.cssHeight };
 }
 
 function evenDim(value: number): number {

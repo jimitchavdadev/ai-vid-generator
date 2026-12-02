@@ -21,12 +21,16 @@ export function startFfmpegEncoder(
       : [
           "-c:v",
           "libx264",
+          "-profile:v",
+          "high",
+          "-level:v",
+          "5.1",
           "-pix_fmt",
           "yuv420p",
           "-preset",
           "medium",
           "-crf",
-          "18",
+          "15",
           "-movflags",
           "+faststart",
         ];

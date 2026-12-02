@@ -1,4 +1,4 @@
-import type { AspectRatio, VideoFormat, VideoOptions } from "../types/brief.ts";
+import type { AspectRatio, VideoFormat, VideoOptions, VideoQuality } from "../types/brief.ts";
 import type { VoiceProviderName } from "../types/voice.ts";
 
 export interface CliParsedArgs {
@@ -33,6 +33,9 @@ export function parseCliArgs(argv: string[]): CliParsedArgs {
       i++;
     } else if (token === "--aspect" && next) {
       options.aspectRatio = next as AspectRatio;
+      i++;
+    } else if (token === "--quality" && next) {
+      options.quality = next as VideoQuality;
       i++;
     } else if (token === "--size" && next) {
       const [w, h] = next.split("x").map(Number);
@@ -89,7 +92,8 @@ Options:
   --duration <sec>     Target video duration in seconds (default: AI-chosen ~10s)
   --fps <num>          Frames per second (default: 30)
   --aspect <ratio>     16:9 | 9:16 | 1:1 (default: 16:9)
-  --size <WxH>         Explicit pixel dimensions, e.g. 1280x720 or 1920x1080
+  --quality <tier>     2k | 1080p | 720p (default: 2k = 2560x1440 for 16:9)
+  --size <WxH>         Explicit pixel dimensions, e.g. 2560x1440
   --format <ext>       mp4 | webm (default: mp4)
   --out <dir>          Custom output directory
   --plan-only              Generate spec, story, audio & HTML without rendering video
