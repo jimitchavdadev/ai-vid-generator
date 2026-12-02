@@ -54,7 +54,7 @@ export class GroqClient {
   async completeTurn(options: CompletionOptions): Promise<TurnResult> {
     const models = this.getModels();
     const startIdx = Math.max(0, this.activeModelIdx);
-    const retries = options.retries ?? 3;
+    const retries = options.retries ?? 5;
     let currentOptions = { ...options };
     let lastError: unknown;
 
@@ -167,13 +167,13 @@ function isDailyQuotaExhausted(err: RateOrApiError): boolean {
 function parseRetryDelayMs(err: unknown, attempt: number): number {
   if (err instanceof RateOrApiError) {
     if (err.retryAfterMs && Number.isFinite(err.retryAfterMs)) {
-      return Math.min(35000, err.retryAfterMs + 600);
+      return Math.min(45000, err.retryAfterMs + 2200);
     }
     const match = err.message.match(/try again in\s+([\d.]+)s/i);
     if (match?.[1]) {
-      return Math.min(35000, Math.ceil(Number(match[1]) * 1000) + 700);
+      return Math.min(45000, Math.ceil(Number(match[1]) * 1000) + 2200);
     }
-    if (err.status === 429) return 8000 * (attempt + 1);
+    if (err.status === 429) return 10000 * (attempt + 1);
   }
   return 1000 * (attempt + 1);
 }

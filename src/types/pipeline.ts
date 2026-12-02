@@ -8,7 +8,7 @@ import type { AudioTimeline } from "./voice.ts";
 export type PipelineStage =
   | "research"
   | "understand"
-  | "media"
+  | "art-direction"
   | "script"
   | "voice"
   | "plan"

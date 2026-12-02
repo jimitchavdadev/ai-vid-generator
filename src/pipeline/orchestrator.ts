@@ -1,27 +1,21 @@
 import path from "node:path";
+import { runArtDirectorAgent } from "../agents/artDirectorAgent.ts";
+import { runComposerAgent } from "../agents/composerAgent.ts";
+import { runCriticAgent } from "../agents/criticAgent.ts";
+import { runProducerAgent } from "../agents/producerAgent.ts";
+import { runScriptAgent } from "../agents/scriptAgent.ts";
+import { runSoundAgent } from "../agents/soundAgent.ts";
+import { runStoryboardAgent } from "../agents/storyboardAgent.ts";
 import type { EngineConfig } from "../config.ts";
 import { GroqClient } from "../llm/groqClient.ts";
-import { fetchMediaManifest } from "../media/mediaDownloader.ts";
 import { generateContactSheet } from "../render/contactSheet.ts";
 import { renderHtmlToVideo } from "../render/frameCapture.ts";
 import { researchTopicOnWeb } from "../research/webResearcher.ts";
-import { runCrossCheckSelfHealLoop } from "../review/selfHealLoop.ts";
 import type { VideoOptions } from "../types/brief.ts";
-import type { MediaManifest } from "../types/media.ts";
+import type { PipelineArtifacts, PipelineResult, ProgressCallback, VideoProbeInfo } from "../types/pipeline.ts";
 import type { ResearchBrief } from "../types/research.ts";
-import type {
-  PipelineArtifacts,
-  PipelineResult,
-  ProgressCallback,
-  VideoProbeInfo,
-} from "../types/pipeline.ts";
 import type { AudioTimeline } from "../types/voice.ts";
 import { createRunDirName, writeJsonFile } from "../utils/files.ts";
-import { synthesizeSynchronizedNarration } from "../voice/audioTimeline.ts";
-import { generateRawSceneHtml } from "./buildHtml.ts";
-import { planStoryboard } from "./plan.ts";
-import { createStoryAndScript } from "./scriptStory.ts";
-import { understandRequirements } from "./understand.ts";
 
 export async function runVideoEngine(
   config: EngineConfig,
@@ -47,87 +41,42 @@ export async function runVideoEngine(
 
   let research: ResearchBrief | undefined;
   if (!options.noResearch) {
-    onProgress?.({ stage: "research", message: "Starting autonomous Web Research agent..." });
+    onProgress?.({ stage: "research", message: "Research Agent discovering live web facts & metrics..." });
     research = await researchTopicOnWeb(client, userPrompt, onProgress);
     await writeJsonFile(artifacts.researchPath!, research);
   }
 
-  onProgress?.({ stage: "understand", message: "Analyzing deliverables, styling & variable scope..." });
-  const brief = await understandRequirements(client, userPrompt, options, research);
-  await writeJsonFile(artifacts.briefPath, brief);
+  onProgress?.({ stage: "understand", message: "Producer Agent structuring deliverables & variable scope..." });
+  const initialBrief = await runProducerAgent(client, userPrompt, options, research, onProgress);
 
-  let mediaManifest: MediaManifest | undefined;
-  if (!options.noWebMedia) {
-    onProgress?.({ stage: "media", message: `Surfing open galleries for ${brief.deliverables.length} deliverables...` });
-    mediaManifest = await fetchMediaManifest(config, brief, outputDir);
-    await writeJsonFile(artifacts.mediaManifestPath!, mediaManifest);
-  }
+  onProgress?.({ stage: "art-direction", message: "Art Director Agent curating palette & web media..." });
+  const art = await runArtDirectorAgent(config, client, initialBrief, outputDir, options.noWebMedia, onProgress);
+  const brief = art.brief;
+  const mediaManifest = art.mediaManifest;
+  await writeJsonFile(artifacts.briefPath, brief);
+  if (mediaManifest) await writeJsonFile(artifacts.mediaManifestPath!, mediaManifest);
 
   const targetSec = options.durationSec ?? brief.recommendedDurationSec ?? 18;
-  onProgress?.({
-    stage: "script",
-    message: `Crafting ${brief.deliverables.length}-beat storyline (${targetSec}s target)...`,
-  });
-  const storyScript = await createStoryAndScript(client, userPrompt, brief, targetSec, mediaManifest, research);
+  onProgress?.({ stage: "script", message: `Script Agent drafting ${brief.deliverables.length}-beat narrative (~${targetSec}s)...` });
+  const storyScript = await runScriptAgent(client, userPrompt, brief, targetSec, mediaManifest, research, onProgress);
   await writeJsonFile(artifacts.scriptPath, storyScript);
 
-  const voiceProvider = options.noAudio
-    ? "none"
-    : (options.voiceProvider ?? config.voiceProvider);
+  const voiceProvider = options.noAudio ? "none" : (options.voiceProvider ?? config.voiceProvider);
   let audioTimeline: AudioTimeline | undefined;
   if (voiceProvider !== "none") {
-    onProgress?.({
-      stage: "voice",
-      message: `Synthesizing modulated voiceover (${voiceProvider}) & BGM mix...`,
-    });
-    audioTimeline = await synthesizeSynchronizedNarration(
-      config,
-      storyScript,
-      outputDir,
-      voiceProvider,
-      options.voice,
-      options.durationSec,
-      mediaManifest?.bgAudioPath
+    audioTimeline = await runSoundAgent(
+      config, storyScript, outputDir, voiceProvider, options.voice, options.durationSec, mediaManifest?.bgAudioPath, onProgress
     );
     artifacts.audioPath = audioTimeline.masterAudioPath;
     await writeJsonFile(path.join(outputDir, "02c-audio-timeline.json"), audioTimeline);
   }
 
-  onProgress?.({
-    stage: "plan",
-    message: `Mapping ${storyScript.beats.length} beats (${audioTimeline ? `${audioTimeline.totalDurationSec}s audio-locked` : `${targetSec}s`})...`,
-  });
-  const storyboard = await planStoryboard(
-    client,
-    userPrompt,
-    brief,
-    storyScript,
-    options,
-    audioTimeline,
-    research
-  );
+  onProgress?.({ stage: "plan", message: `Storyboard Agent timing ${storyScript.beats.length} scenes...` });
+  const storyboard = await runStoryboardAgent(client, userPrompt, brief, storyScript, options, audioTimeline, research, onProgress);
   await writeJsonFile(artifacts.storyboardPath, storyboard);
 
-  onProgress?.({
-    stage: "build-html",
-    message: `Building HTML/Tailwind + GSAP + Lucide + MotionKit + Web Media for ${storyboard.scenes.length} scenes...`,
-  });
-  const rawHtml = await generateRawSceneHtml(client, brief, storyboard, storyScript, mediaManifest);
-
-  onProgress?.({
-    stage: "validate",
-    message: "Running DOM, narrative & pixel audit + self-healing loop...",
-  });
-  const heal = await runCrossCheckSelfHealLoop(
-    client,
-    rawHtml,
-    artifacts.htmlPath,
-    artifacts.reviewPath,
-    config.chromePath,
-    storyboard,
-    2,
-    onProgress
-  );
+  const rawHtml = await runComposerAgent(client, brief, storyboard, storyScript, mediaManifest, onProgress);
+  const heal = await runCriticAgent(client, rawHtml, artifacts.htmlPath, artifacts.reviewPath, config.chromePath, storyboard, 2, onProgress);
 
   let probe: VideoProbeInfo | undefined;
   if (!options.planOnly) {
@@ -138,11 +87,9 @@ export async function runVideoEngine(
     artifacts.contactSheetPath = contactSheetPath;
 
     const dpr = storyboard.deviceScaleFactor ?? 1;
-    const outW = Math.round(storyboard.width * dpr);
-    const outH = Math.round(storyboard.height * dpr);
     onProgress?.({
       stage: "render",
-      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${outW}x${outH}, audio=${Boolean(audioTimeline)})...`,
+      message: `Rendering ${storyboard.totalDurationSec}s @ ${storyboard.fps}fps (${Math.round(storyboard.width * dpr)}x${Math.round(storyboard.height * dpr)}, audio=${Boolean(audioTimeline)})...`,
       progress: 0,
     });
 
@@ -162,29 +109,9 @@ export async function runVideoEngine(
       onProgress,
     });
 
-    await generateContactSheet(
-      config.ffmpegPath,
-      videoPath,
-      contactSheetPath,
-      storyboard.totalDurationSec,
-      storyboard.scenes.length
-    );
+    await generateContactSheet(config.ffmpegPath, videoPath, contactSheetPath, storyboard.totalDurationSec, storyboard.scenes.length);
   }
 
-  onProgress?.({
-    stage: "done",
-    message: `Complete (healPasses=${heal.attempts}). Output: ${outputDir}`,
-    progress: 1,
-  });
-  return {
-    research,
-    brief,
-    mediaManifest,
-    storyScript,
-    audioTimeline,
-    storyboard,
-    artifacts,
-    probe,
-    healAttempts: heal.attempts,
-  };
+  onProgress?.({ stage: "done", message: `Complete (healPasses=${heal.attempts}). Output: ${outputDir}`, progress: 1 });
+  return { research, brief, mediaManifest, storyScript, audioTimeline, storyboard, artifacts, probe, healAttempts: heal.attempts };
 }

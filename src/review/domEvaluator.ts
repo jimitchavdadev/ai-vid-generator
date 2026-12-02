@@ -80,7 +80,7 @@ export async function evaluateDomAtTime(
         const boxes: Array<{ el: El; r: Rect }> = [];
         for (const el of Array.from(
           sc.querySelectorAll(
-            "h1,h2,h3,p,svg,canvas,.mk-glass,.mk-card-light,[data-enter],[data-reveal],[data-mk],[data-mk-3d]"
+            "h1,h2,h3,p,li,blockquote,pre,svg,canvas,.mk-glass,.mk-card-light,[data-enter],[data-reveal],[data-mk],[data-mk-3d]"
           )
         )) {
           const st = g.getComputedStyle(el);
@@ -93,7 +93,7 @@ export async function evaluateDomAtTime(
           if (op < 0.25 && r.width > 8) hiddenTextCount++;
           if (
             op >= 0.35 &&
-            (r.right > w + 12 || r.left < -12 || r.bottom > h + 12 || r.top < -12)
+            (r.right > w + 12 || r.left < -12 || r.bottom > h - 40 || r.top < -12)
           ) {
             clippedCount++;
           }

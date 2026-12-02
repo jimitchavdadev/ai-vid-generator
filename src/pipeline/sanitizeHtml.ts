@@ -15,7 +15,8 @@ export async function finalizeSceneHtml(
   html = stripRogueAnimationLoops(html);
   html = neutralizeMockEngineShadowing(html);
 
-  const compiledTailwind = await compileTailwindFromHtml(html);
+  const themeCss = extractThemeCss(html);
+  const compiledTailwind = await compileTailwindFromHtml(html, themeCss);
   const studioBase = buildStudioBaseCss(width, height);
 
   const styleBlock = `<style id="tailwind-compiled">\n${compiledTailwind}\n${studioBase}\n</style>`;
@@ -54,6 +55,19 @@ function neutralizeMockEngineShadowing(html: string): string {
   return html
     .replace(/\b(const|let|var)\s+(ME|MK|MotionEngine|MotionKit|gsap|lucide)\s*=/g, "$1 __stub_$2 =")
     .replace(/\bwindow\.(ME|MK|MotionEngine|MotionKit|gsap|lucide)\s*=/g, "window.__stub_$1 =");
+}
+
+function extractThemeCss(html: string): string {
+  const m = html.match(/window\.__STORYBOARD__\s*=\s*(\{[\s\S]*?\});/);
+  if (!m) return "";
+  try {
+    const sb = JSON.parse(m[1]!) as { palette?: Record<string, string> };
+    const p = sb.palette;
+    if (!p) return "";
+    return `@theme {\n  --color-background: ${p.background || "#070b14"};\n  --color-surface: ${p.surface || "#0f172a"};\n  --color-primary: ${p.primary || "#38bdf8"};\n  --color-secondary: ${p.secondary || "#818cf8"};\n  --color-accent: ${p.accent || "#f59e0b"};\n  --color-text: ${p.text || "#f8fafc"};\n  --color-muted: ${p.mutedText || "#94a3b8"};\n}`;
+  } catch {
+    return "";
+  }
 }
 
 function injectIntoHead(html: string, snippet: string): string {

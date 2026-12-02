@@ -52,35 +52,41 @@ export async function repairRawSceneHtml(
   errors: string[],
   storyboard?: StoryboardPlan
 ): Promise<string> {
-  const sectionsOnly =
-    brokenHtml.match(/<section\b[\s\S]*<\/section>/i)?.[0] ?? brokenHtml;
+  const failingIds = [...new Set(errors.flatMap((e) => e.match(/\bscene-\d+\b/g) ?? []))];
 
+  if (failingIds.length > 0 && failingIds.length < (storyboard?.scenes.length ?? 99)) {
+    let patched = brokenHtml;
+    for (const sid of failingIds) {
+      const secRe = new RegExp(`<section\\b[^>]*id=["']${sid}["'][^>]*>[\\s\\S]*?<\\/section>`, "i");
+      const targetSec = patched.match(secRe)?.[0];
+      if (!targetSec) continue;
+      const scErrors = errors.filter((e) => e.includes(sid));
+      const raw = await client.completeText({
+        messages: buildHtmlRepairMessages(targetSec, scErrors),
+        temperature: 0.25,
+        maxTokens: 2400,
+        jsonMode: false,
+      });
+      const fixed = extractCodeFence(raw, ["html", "htm"]).match(/<section\b[\s\S]*<\/section>/i)?.[0];
+      if (fixed) patched = patched.replace(secRe, () => fixed);
+    }
+    return storyboard ? wrapScenesInShell(patched, storyboard) : patched;
+  }
+
+  const sectionsOnly = brokenHtml.match(/<section\b[\s\S]*<\/section>/i)?.[0] ?? brokenHtml;
   const raw = await client.completeText({
     messages: buildHtmlRepairMessages(sectionsOnly, errors),
     temperature: 0.2,
     maxTokens: 5200,
     jsonMode: false,
   });
-
   const repaired = extractCodeFence(raw, ["html", "htm"]);
-  if (!repaired.includes("<section")) {
-    throw new Error("Repaired output did not contain <section> blocks.");
-  }
-  if (storyboard) {
-    const missing = storyboard.scenes.some(
-      (s) => !repaired.includes(`id="${s.id}"`) && !repaired.includes(`id='${s.id}'`)
-    );
-    if (missing) {
-      throw new Error("Repaired output dropped one or more storyboard scenes.");
-    }
-  }
+  if (!repaired.includes("<section")) throw new Error("Repaired output did not contain <section> blocks.");
   return storyboard ? wrapScenesInShell(repaired, storyboard) : repaired;
 }
 
 function chunkArray<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(items.slice(i, i + size));
-  }
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }

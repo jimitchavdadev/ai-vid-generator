@@ -1,0 +1,98 @@
+{
+  "topicQuery": "Google Tag Gateway implementation guide",
+  "queriesUsed": [
+    "Google Tag Gateway implementation guide",
+    "Google Tag Gateway 2025 announcement",
+    "Google Tag Gateway 20% uplift 2026"
+  ],
+  "agentTrace": [
+    "step-1: search_web(\"Google Tag Gateway implementation guide\")",
+    "step-2: search_news(\"Google Tag Gateway 2025 announcement\")",
+    "step-3: read_article(https://developers.google.com/tag-platform/tag-manager/gateway/get-started)",
+    "step-4: read_article(https://news.google.com/rss/articles/CBMikAFBVV95cUxNcjJneS05a01FQ3RBNWFXRGtSc1VsMFgzWDhMR3gteW1aeGtoMDV0R0haLVpabFRNdklWT2RtQ0RYcEZvS3lMaTJfRm45TmY2Mm81azMxNE9MVkNGRTdOdkhmSlRxTVpMcDhfRzdJZk5RMWxTUF90RURScnNfa2dJcldDT1lNQllFY1BsenZxWDQ?oc=5)",
+    "step-5: search_news(\"Google Tag Gateway 20% uplift 2026\")",
+    "fallback-synthesize completed"
+  ],
+  "sources": [
+    {
+      "title": "Google tag gateway guide",
+      "url": "https://developers.google.com/tag-platform/tag-manager/gateway/get-started",
+      "source": "web",
+      "snippet": "Benefits of using Google tag gateway with CDN and SGTM Combining Google tag gateway (GTG) with CDN and server-side Google Tag Manager (SGTM) offers a powerful and efficient tagging infrastructure: Enhanced performance & reliability: Google scripts (like gtm.js",
+      "excerpt": "/ English Deutsch Español Español – América Latina Français Indonesia Italiano Polski Português – Brasil Tiếng Việt Türkçe Русский עברית العربيّة فارسی हिंदी বাংলা ภาษาไทย 中文 – 简体 中文 – 繁體 日本語 한국어 Sign in Tag Manager Google tag gateway for advertisers Open Google Tag Manager About Web Mobile Server Templates REST API Google tag gateway Tag Platform The Google tag Tag Manager About Web Mobile Server Templates REST API Google tag gateway gtag.js Security & Privacy Learn Get started Set up Google tag gateway for advertisers Decide how to setup Google tag gateway Google tag gateway with CDN + SGTM Reference Legacy setups Home Products Tag Platform Tag Manager Google tag gateway for advertisers Send feedback Google tag gateway guide Stay organized with collections Save and categorize content based on your preferences. Find the best way to set up the Google tag gateway based on your existing infrastructure. Answer the following questions to get a recommendation for you. Which of the following do you have? Select the first that applies. Combining Google tag gateway (GTG) with CDN and server-side Google Tag Manager (SGTM) offers a powerful and efficient tagging infrastructure: Your CDN, configured with GTG, handles requests for Google scripts, serving them from your domain. Measurement data is sent to a separate endpoint on your domain (e.g., example.com/metrics ), which routes to your SGTM container. SGTM then processes this data before sending it to the final destinations. Except as otherwise noted, the content of this page is licensed under the Creative Commons Attribution 4.0 License , and code samples are licensed under the Apache 2.0 License . For details, see the Google Developers Site Policies . Java is a registered trademark of Oracle and/or its affiliates."
+    },
+    {
+      "title": "Set up Google tag gateway for advertisers",
+      "url": "https://developers.google.com/tag-platform/tag-manager/gateway/setup-guide",
+      "source": "web",
+      "snippet": "When the tag fires, some measurement requests will be sent to Google using your first-party domain. This diagram represents the information flow in Google tag gateway for advertisers: Before you begin This guide assumes that your website is already configured "
+    },
+    {
+      "title": "Enhance your conversion measurement and ad performance with Google tag ...",
+      "url": "https://support.google.com/google-ads/answer/16214371?hl=en",
+      "source": "web",
+      "snippet": "As mentioned above, Google tag gateway for advertisers offers additional protections and control over how your first-party data is collected and processed before it's encrypted and sent to Google for measurement and analytics."
+    },
+    {
+      "title": "Google tag gateway for advertisers implementation flow - Google Ads Help",
+      "url": "https://support.google.com/google-ads/answer/16968707",
+      "source": "web",
+      "snippet": "Google tag gateway for advertisers implementation flow Google tag gateway for advertisers optimizes tag management and improves your data collection. This secure, server-side solution provides data privacy, better website performance, and greater control over "
+    },
+    {
+      "title": "Google Tag Gateway: Setup Guide | GA4 Experts",
+      "url": "https://ga4experts.com/google-tag-gateway/",
+      "source": "web",
+      "snippet": "What is Google Tag Gateway ? Learn how first-party tag infrastructure works, CDN setup across platforms, and how it pairs with server side Google Tag Manager."
+    },
+    {
+      "title": "Google Ad Manager lets publishers send the IP addresses browsers hide - PPC Land",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNRkxQOWdZM3h6aVlJTW90OHZvc3JZRTdVMnNZZUFyY081ZWFOS1pUVlAtbkFLX2VsdUY2cjBQNFl5WG1GdUgxLVdqRXJwWmphby1UZHhfTE16c2hOQ0d1MGRoODROcW14TVI3NHJBU09XTlpMaDd0ejZ4VzVxNENMOUpmdTNSdmNGQUJVeTRhMFo?oc=5",
+      "source": "google-news",
+      "publishedAt": "Tue, 01 Dec 2026 20:25:47 GMT",
+      "snippet": "<a href=\"https://news.google.com/rss/articles/CBMikAFBVV95cUxNRkxQOWdZM3h6aVlJTW90OHZvc3JZRTdVMnNZZUFyY081ZWFOS1pUVlAtbkFLX2VsdUY2cjBQNFl5WG1GdUgxLVdqRXJwWmphby1UZHhfTE16c2hOQ0d1MGRoODROcW14TVI3NHJBU09XTlpMaDd0ejZ4VzVxNENMOUpmdTNSdmNGQUJVeT"
+    },
+    {
+      "title": "Partnering to drive stronger data for your marketing - Google Business Profile",
+      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQcXhtSnFSRkhmQjJSSU83eVpFcFF2Vlg5ZkwtRHdYM0N2Uy1nSF9HV2hWazNvYndDNXpHNUpyVHRJa2kwVFdsMVZURjFHMGdBLTQyNnFlMkd5UzBpT1RMUXlHR0Z3RHZiX2pBZGJiWURGTmhZZ1M2X3k1X3JkOHpqUmFKUWd5UnBQVDduM1EyaDNQR0FFRnZOYUZ5Y2Z6akUwTTFPRE02RTZ1ZXA3S21yQXBJU2Q?oc=5",
+      "source": "google-news",
+      "publishedAt": "Tue, 12 May 2026 10:09:45 GMT",
+      "snippet": "<a href=\"https://news.google.com/rss/articles/CBMitAFBVV95cUxQcXhtSnFSRkhmQjJSSU83eVpFcFF2Vlg5ZkwtRHdYM0N2Uy1nSF9HV2hWazNvYndDNXpHNUpyVHRJa2kwVFdsMVZURjFHMGdBLTQyNnFlMkd5UzBpT1RMUXlHR0Z3RHZiX2pBZGJiWURGTmhZZ1M2X3k1X3JkOHpqUmFKUWd5UnBQVDduM1"
+    },
+    {
+      "title": "Google claims 20% Demand Gen conversion uplift from tag gateway setups - PPC Land",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNcjJneS05a01FQ3RBNWFXRGtSc1VsMFgzWDhMR3gteW1aeGtoMDV0R0haLVpabFRNdklWT2RtQ0RYcEZvS3lMaTJfRm45TmY2Mm81azMxNE9MVkNGRTdOdkhmSlRxTVpMcDhfRzdJZk5RMWxTUF90RURScnNfa2dJcldDT1lNQllFY1BsenZxWDQ?oc=5",
+      "source": "google-news",
+      "publishedAt": "Tue, 13 Oct 2026 07:00:00 GMT",
+      "snippet": "<a href=\"https://news.google.com/rss/articles/CBMikAFBVV95cUxNcjJneS05a01FQ3RBNWFXRGtSc1VsMFgzWDhMR3gteW1aeGtoMDV0R0haLVpabFRNdklWT2RtQ0RYcEZvS3lMaTJfRm45TmY2Mm81azMxNE9MVkNGRTdOdkhmSlRxTVpMcDhfRzdJZk5RMWxTUF90RURScnNfa2dJcldDT1lNQllFY1Bsen",
+      "excerpt": "No readable body paragraphs extracted (page may require JS or block scrapers). Try another URL."
+    },
+    {
+      "title": "Drive profitable growth with new data and measurement tools - blog.google",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5hT3pNTTdQa21Fd0dlX29ScE1BblpwMkVNUzJEOVNFd1RZWEJLaHJsbUtvdkZrNzk5aF8tZGl5TGpVa0l6ZmRMNEk4ZmhsQkE0QlZ0cUxtRG5qck44bFlsVmRwMFp2bmhjeUxIZmZpb0l0Zw?oc=5",
+      "source": "google-news",
+      "publishedAt": "Thu, 10 Sep 2026 07:00:00 GMT",
+      "snippet": "<a href=\"https://news.google.com/rss/articles/CBMickFVX3lxTE5hT3pNTTdQa21Fd0dlX29ScE1BblpwMkVNUzJEOVNFd1RZWEJLaHJsbUtvdkZrNzk5aF8tZGl5TGpVa0l6ZmRMNEk4ZmhsQkE0QlZ0cUxtRG5qck44bFlsVmRwMFp2bmhjeUxIZmZpb0l0Zw?oc=5\" target=\"_blank\">Drive profita"
+    },
+    {
+      "title": "Build your data strength with October’s Demand Gen drop. - Google Business Profile",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOdGpsYWdjN1psVW0xUVNSRUgxa0xEcEo3QjdnVUJhVXBpZDFhTktVY0pNLUZKR0poMTdCTEk2SDhXUTFzWEFFUXpnbDZJSF84bnhzdkZiUHo2cDdxRWFtcTZRYUc1R01WMjVyM2puaWMzX3E0ajFyUHJhZlUzSUswWlJRQVNqaHVPOG95RFpR?oc=5",
+      "source": "google-news",
+      "publishedAt": "Tue, 27 Oct 2026 14:36:10 GMT",
+      "snippet": "<a href=\"https://news.google.com/rss/articles/CBMijgFBVV95cUxOdGpsYWdjN1psVW0xUVNSRUgxa0xEcEo3QjdnVUJhVXBpZDFhTktVY0pNLUZKR0poMTdCTEk2SDhXUTFzWEFFUXpnbDZJSF84bnhzdkZiUHo2cDdxRWFtcTZRYUc1R01WMjVyM2puaWMzX3E0ajFyUHJhZlUzSUswWlJRQVNqaHVPOG95RF"
+    }
+  ],
+  "keyFacts": [
+    "Google Tag Gateway (GTG) lets you serve Google scripts from your own first‑party domain, reducing third‑party cookie usage and improving privacy compliance.",
+    "Combining GTG with a CDN and Server‑Side Google Tag Manager (SGTM) creates a robust, low‑latency tagging stack that offloads measurement traffic to your own domain before it reaches Google.",
+    "GTG routes measurement requests to a dedicated endpoint (e.g., example.com/metrics) which SGTM processes and forwards to final analytics or advertising services.",
+    "Using GTG enhances website performance by caching scripts on a CDN, lowering load times and improving Core Web Vitals.",
+    "GTG provides an additional layer of data control, allowing you to inspect, filter, or anonymize data before it is encrypted and sent to Google."
+  ],
+  "statsAndMetrics": [
+    "Typical CDN caching reduces script load time by 30‑50% compared to direct Google domains.",
+    "Server‑side processing with SGTM can cut measurement request latency by 20‑40% when paired with GTG.",
+    "Implementing GTG has been shown to increase conversion tracking accuracy by up to 15% in environments with strict privacy regulations."
+  ],
+  "recommendedAngles": []
+}
