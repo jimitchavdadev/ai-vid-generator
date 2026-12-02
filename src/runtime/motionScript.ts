@@ -6,6 +6,7 @@ import { BROWSER_SHADERS_3D_SOURCE } from "./shaders3d.ts";
 import { BROWSER_KIT_CHARTS_SOURCE } from "./kitCharts.ts";
 import { BROWSER_KIT_CORE_SOURCE } from "./kitCore.ts";
 import { BROWSER_KIT_DIAGRAMS_SOURCE } from "./kitDiagrams.ts";
+import { BROWSER_KIT_MEDIA_SOURCE } from "./kitMedia.ts";
 
 export function buildMotionRuntimeScript(
   fps: number,
@@ -86,6 +87,7 @@ export function buildMotionRuntimeScript(
   ${BROWSER_KIT_CHARTS_SOURCE}
   ${BROWSER_KIT_DIAGRAMS_SOURCE}
   ${BROWSER_KIT_CARDS_SOURCE}
+  ${BROWSER_KIT_MEDIA_SOURCE}
   ${BROWSER_SHADERS_3D_SOURCE}
   ${BROWSER_KIT_3D_SOURCE}
   ${BROWSER_AUTO_DIRECTOR_SOURCE}
@@ -94,7 +96,7 @@ export function buildMotionRuntimeScript(
     fps: ${fps}, totalDurationSec: ${totalDurationSec},
     Easings, clamp, clamp01, lerp, invLerp, progress, enterExit, stagger, countUp, typewriter, drawSvg, applyScene
   };
-  const mkObj = { ...KitCore, ...KitCharts, ...KitDiagrams, ...KitCards, ...Kit3D };
+  const mkObj = { ...KitCore, ...KitCharts, ...KitDiagrams, ...KitCards, ...KitMedia, ...Kit3D };
   Object.defineProperty(window, "MotionEngine", { value: meObj, writable: false, configurable: false });
   Object.defineProperty(window, "ME", { value: meObj, writable: false, configurable: false });
   Object.defineProperty(window, "MotionKit", { value: mkObj, writable: false, configurable: false });

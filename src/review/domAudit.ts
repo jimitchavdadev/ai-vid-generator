@@ -31,6 +31,7 @@ export async function auditRenderedScenes(
   const frameSamples: Uint8Array[] = [];
   let firstFrameStdDev = 0;
   const seenKinds = new Map<string, string>();
+  let prevKinds: string[] = [];
 
   try {
     const page = await browser.newPage({
@@ -73,12 +74,15 @@ export async function auditRenderedScenes(
       }
       for (const k of domStats.mkKinds) {
         const prevScene = seenKinds.get(k);
-        if (prevScene && prevScene !== sc.id) {
+        if (prevKinds.includes(k)) {
+          findings.push(`P1 · ${sc.id} · Consecutive scene repeats data-mk="${k}"`);
+        } else if (storyboard.scenes.length <= 6 && prevScene && prevScene !== sc.id) {
           findings.push(`P1 · ${sc.id} · Duplicate data-mk="${k}" already used in ${prevScene}`);
         } else {
           seenKinds.set(k, sc.id);
         }
       }
+      prevKinds = domStats.mkKinds;
       if (!domStats.webglReady) {
         findings.push(`P1 · ${sc.id} · 3D canvas #bg-3d missing or zero-sized`);
       }
@@ -147,6 +151,9 @@ function collectSceneFindings(
   }
   if (d.emptySvgCount > 0) {
     findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · ${d.emptySvgCount} empty <svg> with 0 children`);
+  }
+  if (d.brokenImgCount > 0) {
+    findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · ${d.brokenImgCount} broken <img> asset(s) failed to load`);
   }
   if (stdDev < 2.2) {
     findings.push(`P0 · t=${mid.toFixed(2)}s (${sceneId}) · Near-blank frame (luma stddev=${stdDev.toFixed(1)})`);

@@ -59,6 +59,9 @@ async function main(): Promise<void> {
 
   console.log("\n=== Artifacts ===");
   console.log("Brief:       ", result.artifacts.briefPath);
+  if (result.artifacts.mediaManifestPath) {
+    console.log("WebMedia:    ", result.artifacts.mediaManifestPath, `(${result.mediaManifest?.assets.length ?? 0} fetched)`);
+  }
   console.log("StoryScript: ", result.artifacts.scriptPath);
   if (result.artifacts.audioPath) {
     console.log("Narration:   ", result.artifacts.audioPath, `(${result.audioTimeline?.provider}:${result.audioTimeline?.voice})`);

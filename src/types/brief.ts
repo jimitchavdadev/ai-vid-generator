@@ -4,6 +4,13 @@ export type AspectRatio = "16:9" | "9:16" | "1:1";
 export type VideoFormat = "mp4" | "webm";
 export type VideoQuality = "720p" | "1080p" | "2k";
 
+export interface DeliverableSpec {
+  id: string;
+  title: string;
+  detail: string;
+  preferredVisual?: string;
+}
+
 export interface VideoOptions {
   width?: number;
   height?: number;
@@ -15,8 +22,12 @@ export interface VideoOptions {
   outputDir?: string;
   planOnly?: boolean;
   noAudio?: boolean;
+  noWebMedia?: boolean;
   voiceProvider?: VoiceProviderName;
   voice?: string;
+  deliverables?: string[];
+  styling?: string;
+  tone?: string;
 }
 
 export interface RenderProfile {
@@ -55,6 +66,7 @@ export interface BriefAnalysis {
   typography: TypographySpec;
   keyVisualMetaphors: string[];
   storyArcSummary: string;
+  deliverables: DeliverableSpec[];
 }
 
 export function resolveRenderProfile(

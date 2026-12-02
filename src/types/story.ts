@@ -30,7 +30,9 @@ export interface StoryBeat {
     | "line-chart"
     | "bar-chart"
     | "code-terminal"
-    | "radial-finale";
+    | "radial-finale"
+    | "photo-showcase"
+    | "broll-showcase";
   concreteData: string;
   causalTransition: string;
   estimatedReadSec: number;

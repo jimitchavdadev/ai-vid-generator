@@ -85,11 +85,11 @@ async function serveArtifact(
 ): Promise<Response> {
   const rel = pathname.replace(/^\/api\/artifacts\//, "");
   const segments = rel.split("/").filter(Boolean);
-  if (segments.length !== 2) {
+  if (segments.length < 2) {
     return new Response("Invalid artifact path", { status: 400 });
   }
 
-  const safePath = path.resolve(outputRootDir, segments[0]!, segments[1]!);
+  const safePath = path.resolve(outputRootDir, ...segments);
   if (!safePath.startsWith(path.resolve(outputRootDir) + path.sep)) {
     return new Response("Forbidden", { status: 403 });
   }

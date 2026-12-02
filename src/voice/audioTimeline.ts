@@ -15,7 +15,8 @@ export async function synthesizeSynchronizedNarration(
   outputDir: string,
   providerPref: VoiceProviderName,
   explicitVoice?: string,
-  targetDurationHintSec?: number
+  targetDurationHintSec?: number,
+  bgMusicPath?: string
 ): Promise<AudioTimeline> {
   const clipDir = path.join(outputDir, "audio");
   const masterAudioPath = path.join(outputDir, "02b-narration.wav");
@@ -77,7 +78,8 @@ export async function synthesizeSynchronizedNarration(
     config.ffmpegPath,
     clips,
     masterAudioPath,
-    totalDurationSec
+    totalDurationSec,
+    bgMusicPath
   );
 
   return {
@@ -122,7 +124,8 @@ async function mixMasterNarrationWav(
   ffmpegPath: string,
   clips: BeatAudioClip[],
   masterPath: string,
-  totalDurationSec: number
+  totalDurationSec: number,
+  bgMusicPath?: string
 ): Promise<void> {
   const inputs: string[] = [];
   const filters: string[] = [];
@@ -138,10 +141,20 @@ async function mixMasterNarrationWav(
     mixLabels.push(`[${lbl}]`);
   });
 
-  const filterComplex = [
-    ...filters,
-    `${mixLabels.join("")}amix=inputs=${clips.length}:duration=longest:normalize=0,highpass=f=80,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=120,loudnorm=I=-16:TP=-1.0:LRA=11,apad=whole_dur=${totalDurationSec.toFixed(3)}[out]`,
-  ].join(";");
+  const voiceChain = `${mixLabels.join("")}amix=inputs=${clips.length}:duration=longest:normalize=0,highpass=f=80,equalizer=f=3200:t=q:w=1.2:g=2.5,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=120,apad=whole_dur=${totalDurationSec.toFixed(3)}`;
+  if (bgMusicPath) {
+    const bgIdx = clips.length;
+    inputs.push("-stream_loop", "-1", "-i", bgMusicPath);
+    const fadeOutAt = Math.max(0, totalDurationSec - 1.1).toFixed(2);
+    filters.push(`${voiceChain}[voice]`);
+    filters.push(
+      `[${bgIdx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${totalDurationSec.toFixed(3)},volume=0.14,afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutAt}:d=1.0[bgm]`
+    );
+    filters.push(`[voice][bgm]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.0:LRA=11[out]`);
+  } else {
+    filters.push(`${voiceChain},loudnorm=I=-16:TP=-1.0:LRA=11[out]`);
+  }
+  const filterComplex = filters.join(";");
 
   const proc = Bun.spawn(
     [

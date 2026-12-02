@@ -2,6 +2,7 @@ import type { PipelineStage, ProgressEvent } from "../types/pipeline.ts";
 
 const STAGE_LABELS: Record<PipelineStage, string> = {
   understand: "Phase 1 · Spec",
+  media: "Phase 1.5 · Web Media",
   script: "Phase 2 · Story",
   voice: "Phase 2.5 · Voice",
   plan: "Phase 3 · Board",
