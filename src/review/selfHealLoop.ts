@@ -56,10 +56,15 @@ export async function runCrossCheckSelfHealLoop(
 
   await writeJsonFile(reviewPath, {
     passed: report.passed,
+    firstFrameStdDev: report.firstFrameStdDev,
     healAttempts: attempts,
     findings: report.findings,
     scenes: report.scenes,
   });
+  await writeTextFile(
+    reviewPath.replace(/\.json$/i, ".md"),
+    formatReviewMarkdown(storyboard, report, attempts)
+  );
 
   if (!report.passed) {
     const p0s = report.findings.filter((f) => f.startsWith("P0"));
@@ -69,4 +74,35 @@ export async function runCrossCheckSelfHealLoop(
   }
 
   return { finalHtml, attempts, report };
+}
+
+function formatReviewMarkdown(
+  sb: StoryboardPlan,
+  report: AuditReport,
+  attempts: number
+): string {
+  const status = report.passed ? "PASS" : "WARN/FAIL";
+  const rows = report.scenes
+    .map(
+      (s) =>
+        `| ${s.sceneId} | ${s.midpointSec}s | ${s.visibleContentCount} | ${s.overlapCount} | ${s.clippedCount} | ${s.pixelStdDev} | ${s.mkKinds.join(", ") || "custom"} |`
+    )
+    .join("\n");
+  const issues = report.findings.length
+    ? report.findings.map((f) => `- ${f}`).join("\n")
+    : "- None";
+  return [
+    `# Delivery Audit — ${sb.title}`,
+    `- Status: **${status}** (self-heal passes: ${attempts})`,
+    `- Canvas: ${sb.width}x${sb.height} @ DPR ${sb.deviceScaleFactor ?? 1} · ${sb.fps}fps · ${sb.totalDurationSec}s`,
+    `- First Frame Luma StdDev: ${report.firstFrameStdDev}`,
+    "",
+    "| Scene | Midpoint | Visible | Overlaps | Clipped | Luma SD | Archetype |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    rows,
+    "",
+    "## Findings",
+    issues,
+    "",
+  ].join("\n");
 }
