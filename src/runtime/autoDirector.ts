@@ -76,6 +76,7 @@ const AutoDirector = (() => {
           else if (kind === "bars") MK.renderBarChart(el, { ...cfg, progress: p });
           else if (kind === "gauge") MK.renderRadialGauge(el, { color: accent, ...cfg, progress: p });
           else if (kind === "terminal") MK.renderTerminal(el, { accent, ...cfg, progress: p });
+          else if (kind === "comparison") MK.renderComparison(el, { color: accent, ...cfg, progress: p });
           else if (kind === "network") MK.renderNetwork(el, { color: accent, ...cfg, drawProgress: p, packetProgress: loopP < 0 ? 0 : loopP });
         });
 
