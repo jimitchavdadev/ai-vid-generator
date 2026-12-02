@@ -13,6 +13,12 @@ export interface VoiceModulation {
   orpheusTag: string;
 }
 
+export interface WordTiming {
+  word: string;
+  startSec: number;
+  endSec: number;
+}
+
 export interface BeatAudioClip {
   beatId: string;
   providerUsed: string;
@@ -23,6 +29,8 @@ export interface BeatAudioClip {
   audioStartSec: number;
   audioEndSec: number;
   sceneEndSec: number;
+  anchorSec?: number;
+  wordTimings?: WordTiming[];
 }
 
 export interface AudioTimeline {
