@@ -1,6 +1,7 @@
 import { BROWSER_AUTO_DIRECTOR_SOURCE } from "./autoDirector.ts";
 import { BROWSER_EASINGS_SOURCE } from "./easings.ts";
 import { BROWSER_KIT_3D_SOURCE } from "./kit3d.ts";
+import { BROWSER_SHADERS_3D_SOURCE } from "./shaders3d.ts";
 import { BROWSER_KIT_CHARTS_SOURCE } from "./kitCharts.ts";
 import { BROWSER_KIT_CORE_SOURCE } from "./kitCore.ts";
 import { BROWSER_KIT_DIAGRAMS_SOURCE } from "./kitDiagrams.ts";
@@ -83,6 +84,7 @@ export function buildMotionRuntimeScript(
   ${BROWSER_KIT_CORE_SOURCE}
   ${BROWSER_KIT_CHARTS_SOURCE}
   ${BROWSER_KIT_DIAGRAMS_SOURCE}
+  ${BROWSER_SHADERS_3D_SOURCE}
   ${BROWSER_KIT_3D_SOURCE}
   ${BROWSER_AUTO_DIRECTOR_SOURCE}
 

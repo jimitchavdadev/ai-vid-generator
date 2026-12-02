@@ -59,21 +59,30 @@ const Kit3D = (() => {
     const matWire = new THREE.MeshBasicMaterial({ color: pal.primary || "#38bdf8", wireframe: true, transparent: true, opacity: isLight ? 0.24 : 0.35 });
     const matSolid = new THREE.MeshStandardMaterial({ color: pal.secondary || "#a855f7", metalness: 0.78, roughness: 0.22, transparent: true, opacity: isLight ? 0.35 : 0.65 });
     const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.7, 1), matWire);
-    const inner = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), matSolid);
+    const innerMat = typeof Shaders3D !== "undefined"
+      ? Shaders3D.createFresnelMaterial(THREE, pal.surface || "#0f172a", pal.primary || "#38bdf8", isLight ? 0.55 : 0.9)
+      : matSolid;
+    const inner = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), innerMat);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.035, 12, 72), new THREE.MeshStandardMaterial({ color: pal.accent || pal.primary || "#22d3ee", emissive: pal.primary || "#38bdf8", emissiveIntensity: 0.45 }));
     ring.rotation.x = Math.PI * 0.36;
     rig.add(core, inner, ring);
     scene.add(rig);
 
-    canvas.style.opacity = isLight ? "0.42" : "0.78";
-    return { ...ctx, grid, stars, rig, core, inner, ring };
+    const aurora = typeof Shaders3D !== "undefined"
+      ? Shaders3D.createAuroraWave(THREE, pal.primary, pal.secondary, isLight)
+      : null;
+    if (aurora) scene.add(aurora.mesh);
+
+    canvas.style.opacity = isLight ? "0.45" : "0.84";
+    return { ...ctx, grid, stars, rig, core, inner, ring, aurora };
   };
 
   const renderBackdrop3D = (canvas, t, sb) => {
     if (!canvas) return;
     const state = canvas.__mk3d || (canvas.__mk3d = buildBackdrop3D(canvas, sb));
     if (!state) return;
-    const { renderer, scene, camera, grid, stars, rig, core, inner, ring } = state;
+    const { renderer, scene, camera, grid, stars, rig, core, inner, ring, aurora } = state;
+    if (aurora) aurora.uniforms.uTime.value = t;
     const total = Math.max(1, (sb && sb.totalDurationSec) || 10);
     const p = clamp(t / total);
     const activeIdx = Math.max(0, ((sb && sb.scenes) || []).findIndex((s) => t >= s.startSec && t <= s.endSec));
@@ -107,7 +116,10 @@ const Kit3D = (() => {
 
     if (kind === "globe") {
       group.add(new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 18), matWire));
-      group.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 18), new THREE.MeshStandardMaterial({ color: isLight ? 0xe2e8f0 : 0x0f172a, metalness: 0.5, roughness: 0.4, transparent: true, opacity: 0.85 })));
+      const globeMat = typeof Shaders3D !== "undefined"
+        ? Shaders3D.createFresnelMaterial(THREE, isLight ? "#e2e8f0" : "#0b1222", color || "#38bdf8", 0.92)
+        : new THREE.MeshStandardMaterial({ color: isLight ? 0xe2e8f0 : 0x0f172a, metalness: 0.5, roughness: 0.4, transparent: true, opacity: 0.85 });
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(1.18, 24, 18), globeMat));
       for (let i = 0; i < 3; i++) {
         const r = new THREE.Mesh(new THREE.TorusGeometry(1.75 + i * 0.16, 0.025, 10, 64), i % 2 === 0 ? matMain : matAcc);
         r.rotation.set(0.5 + i * 0.6, i * 0.8, 0);
